@@ -15,4 +15,3 @@ coverage/
 
 docker-compose*.yaml
 docker-compose*.yml
-.docker-build/
