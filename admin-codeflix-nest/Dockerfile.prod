@@ -38,9 +38,12 @@ WORKDIR /home/node/app
 COPY --chown=node:node --from=builder /home/node/app/dist ./dist
 COPY --chown=node:node --from=builder /home/node/app/node_modules ./node_modules
 COPY --chown=node:node --from=builder /home/node/app/package.json ./
+COPY --chown=node:node --from=builder /home/node/app/scripts/setup-keycloak.cjs ./scripts/setup-keycloak.cjs
+COPY --chown=node:node --from=builder /home/node/app/.docker/api-entrypoint.sh ./.docker/api-entrypoint.sh
 
 EXPOSE 3000
 
 ENV NODE_ENV=production
 
+ENTRYPOINT [ "sh", ".docker/api-entrypoint.sh" ]
 CMD [ "npm", "run", "start:prod" ]

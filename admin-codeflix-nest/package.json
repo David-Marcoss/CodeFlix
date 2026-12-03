@@ -7,6 +7,9 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
+    "keycloak:setup": "node scripts/setup-keycloak.cjs",
+    "test:keycloak": "node scripts/test-keycloak.cjs",
+    "test:keycloak:startup": "node --test scripts/setup-keycloak.test.cjs",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
