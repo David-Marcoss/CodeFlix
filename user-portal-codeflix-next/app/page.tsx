@@ -23,7 +23,7 @@ export default async function Home() {
     <main className='min-h-screen overflow-x-hidden bg-[#141414] font-sans'>
       <Header />
 
-      <Banner bannerMovie={bannerMovie} />
+      {bannerMovie && <Banner bannerMovie={bannerMovie} />}
 
       {moviesByGenre.map(({ genre, movies }) => (
         <MovieRow key={genre} title={genre} movies={movies} />

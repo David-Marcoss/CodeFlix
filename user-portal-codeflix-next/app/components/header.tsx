@@ -1,8 +1,10 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { useScroll } from '../hooks/useScroll';
 import { SearchForm } from './searchForm';
+import AccountMenu from '../auth/components/account-menu';
 
 export function Header() {
   const isScroled = useScroll();
@@ -56,16 +58,12 @@ export function Header() {
 
           <div className='flex items-center gap-8'>
             <div>
-              <SearchForm />
+              <Suspense>
+                <SearchForm />
+              </Suspense>
             </div>
             <div>
-              <Image
-                alt='profile'
-                src={'/profile.png'}
-                width={40}
-                height={60}
-                className='rounded-md'
-              />
+              <AccountMenu />
             </div>
           </div>
         </div>

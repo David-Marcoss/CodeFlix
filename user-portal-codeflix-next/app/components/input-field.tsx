@@ -1,23 +1,16 @@
+import type { InputHTMLAttributes } from 'react';
 
-
-type InputFieldProps = {
+type InputFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   id: string;
-  type: string;
-  name: string;
-  autoComplete: string;
-  placeholder: string;
   label: string;
-  required?: boolean;
+  error?: string;
 };
 
-export default function  InputField({
+export default function InputField({
   id,
-  type,
-  name,
-  autoComplete,
-  placeholder,
   label,
-  required,
+  error,
+  ...props
 }: InputFieldProps) {
   return (
     <div className='flex flex-col gap-2'>
@@ -25,14 +18,17 @@ export default function  InputField({
         {label}
       </label>
       <input
+        {...props}
         id={id}
-        type={type}
-        name={name}
-        autoComplete={autoComplete}
-        placeholder={placeholder}
-        required={required}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
         className={`credentialInput rounded-lg border border-[#5858587a] bg-[#1d1d1dcb] p-3 text-lg font-extrabold text-white outline-none placeholder:text-gray-400 focus:border-red-600 focus:ring-2 focus:ring-red-600/30`}
       />
+      {error && (
+        <p id={`${id}-error`} className='text-sm text-red-400'>
+          {error}
+        </p>
+      )}
     </div>
   );
 }

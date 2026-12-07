@@ -87,7 +87,11 @@ O comando cria somente o administrador inicial, não sobrescreve contas e não
 possui senha padrão. Retire `ADMIN_PASSWORD` da configuração após o cadastro.
 Cadastros seguintes são feitos em **Usuários** no painel. Campos: nome, e-mail,
 senha e perfil (`admin` ou `cliente`). Somente admins acessam o painel e a API
-administrativa. A integração do portal continua simulada nesta etapa.
+administrativa. Clientes também podem se cadastrar em `/auth/register` no portal;
+o cadastro público cria somente o perfil `cliente`. Login e cadastro usam a API
+Nest por `AUTH_API_URL=http://app:3000`; o catálogo continua simulado nesta etapa.
+O portal guarda a sessão em cookie HttpOnly, valida a identidade na API e oferece
+saída no cabeçalho. Veja o [README do portal](user-portal-codeflix-next/README.md).
 
 O painel guarda o token no `sessionStorage` da aba. Recarregar valida a sessão em
 `GET /auth/me`; ao expirar é necessário entrar novamente. Sair limpa a sessão

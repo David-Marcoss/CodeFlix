@@ -391,8 +391,13 @@ Envie `Authorization: Bearer <access_token>` nas chamadas protegidas.
 
 Após `npm run migrate:ts -- up`, configure `ADMIN_NAME`, `ADMIN_EMAIL` e
 `ADMIN_PASSWORD` e execute `npm run create:admin` para criar o primeiro admin.
-O comando é idempotente e não altera contas existentes. Os demais cadastros são
-restritos a admins por `POST /users`. Também existem `GET /users`,
+O comando é idempotente e não altera contas existentes. O cadastro público de
+clientes usa `POST /auth/register` com `{ "name": "...", "email": "...", "password": "..." }`.
+Retorna HTTP 201 com `{ "data": { "user_id": "...", "name": "...", "email": "...", "role": "cliente", "created_at": "...", "updated_at": "..." } }`.
+Esse endpoint fixa o perfil em `cliente`, rejeita `role` e campos extras e não
+retorna senha ou token. Após cadastrar, autentique em `POST /auth/login`.
+O gerenciamento de usuários continua restrito a admins por `POST /users`.
+Também existem `GET /users`,
 `GET /users/:id`, `PATCH /users/:id` e `DELETE /users/:id`.
 A listagem aceita `filter`, `page`, `per_page` (até 100), `sort` e `sort_dir`,
 retornando `data` e `meta`. Os perfis são `admin` e `cliente`.
@@ -402,7 +407,7 @@ os tokens anteriores; exclusão e perfil são conferidos a cada requisição.
 Senhas têm entre 8 e 128 caracteres e são armazenadas com scrypt e salt individual.
 Senha e hash nunca são retornados. Na edição, omitir `password` mantém a senha;
 `password` vazio é inválido. E-mail duplicado e proteção do último admin retornam
-409; validações retornam 422. Não há cadastro público nem importação do Keycloak.
+409; validações retornam 422. Não há importação do Keycloak.
 Veja [a configuração Docker e geração de chaves](../README.docker.md).
 
 ## Instalação

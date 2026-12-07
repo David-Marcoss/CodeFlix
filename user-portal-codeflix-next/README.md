@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CodeFlix — Portal do cliente
 
-## Getting Started
+Portal em Next.js, React, TypeScript, Tailwind CSS e Zod.
 
-First, run the development server:
+## Executar
+
+Na raiz do monorepo, siga o [guia Docker](../README.docker.md) e execute
+`docker compose up --build`. O portal fica em <http://localhost:3002>.
+O Compose configura `AUTH_API_URL=http://app:3000` para a API Nest.
+
+Para executar o portal fora do Docker, com a API Nest configurada e disponível:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+cp .env.example .env.local
+npm run api:local
+# Em outro terminal:
+npm run dev -- --port 3002
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`AUTH_API_URL` aponta para a API real de autenticação (padrão
+`http://localhost:3000`). Essa variável é usada somente pelo servidor Next.js.
+`API_URL` continua apontando para o catálogo simulado nesta etapa
+(padrão `http://localhost:3001`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Cadastro e autenticação
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `/auth/register`: nome, email, senha de 8 a 128 caracteres e confirmação.
+  Cria um usuário `cliente` via `POST /auth/register` da API e direciona ao login.
+  O perfil não é escolhido pelo visitante; o endpoint público rejeita `role`.
+- `/auth/login`: autentica em `POST /auth/login` e direciona ao início.
+  Somente contas `cliente` podem iniciar uma sessão no portal.
+- O servidor Next.js guarda o JWT em cookie HttpOnly, SameSite=Lax, com duração
+  definida pela API (uma hora por padrão) e Secure em produção com HTTPS.
+  O token não é retornado ao JavaScript do navegador.
+- O cabeçalho consulta a sessão em `/auth/session/api`, que valida o token em
+  `GET /auth/me` da API. Recarregar a página mantém a sessão dentro da validade;
+  uma sessão expirada ou revogada é removida. **Sair** apaga o cookie e abre o login.
+- Email duplicado, credenciais inválidas, campos incorretos e indisponibilidade
+  são mostrados nos formulários. Requisições de outra origem são rejeitadas.
+- Não há renovação automática de token. Um token copiado continua válido até
+  expirar ou ser invalidado pela API. Recuperação de senha e integração do
+  catálogo com a API real ficam para outra etapa.
 
-## Learn More
+## Verificação
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm test -- --runInBand
+npm run lint
+npm run build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Os testes de autenticação cobrem formulários, contrato com a API, cookies,
+restrição de perfil, sessão, saída e tratamento de erros.

@@ -79,6 +79,7 @@ services:
       - "3002:3000"
     environment:
       API_URL: http://portal-api:3001
+      AUTH_API_URL: http://app:3000
       NEXT_TELEMETRY_DISABLED: "1"
     volumes:
       - ./user-portal-codeflix-next:/app
@@ -89,6 +90,8 @@ services:
         condition: service_completed_successfully
       portal-api:
         condition: service_healthy
+      app:
+        condition: service_started
 
 volumes:
   mysql_data:

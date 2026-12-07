@@ -12,7 +12,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
-import { PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/mapped-types';
 import type { UserRole } from '../../core/user/domain/user';
 
 const trim = ({ value }: { value: unknown }) =>
@@ -41,6 +41,10 @@ export class CreateUserDto {
 export class UpdateUserDto extends PartialType(CreateUserDto, {
   skipNullProperties: false,
 }) {}
+
+export class RegisterUserDto extends OmitType(CreateUserDto, [
+  'role',
+] as const) {}
 
 export class LoginDto {
   @Transform(email)

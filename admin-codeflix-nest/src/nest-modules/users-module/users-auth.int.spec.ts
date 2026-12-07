@@ -107,6 +107,51 @@ describe('Own authentication and users (real guards, database and password hashi
     return user;
   }
 
+  it('registers a public client, hashes the password and authenticates against the API', async () => {
+    const response = await client()
+      .post('/auth/register')
+      .send({ ...input, name: ' Cliente ', email: ' CLIENTE@EXAMPLE.COM ' })
+      .expect(201);
+    expect(response.body.data).toMatchObject({
+      name: 'Cliente',
+      email: 'cliente@example.com',
+      role: 'cliente',
+    });
+    expect(response.text).not.toContain('password');
+    const stored = await UserModel.findByPk(response.body.data.user_id);
+    expect(
+      await new ScryptPasswordHasher().verify(password, stored!.password_hash),
+    ).toBe(true);
+    const login = await client()
+      .post('/auth/login')
+      .send({ email: input.email, password })
+      .expect(200);
+    const token = login.body.data.access_token;
+    const me = await client()
+      .get('/auth/me')
+      .auth(token, { type: 'bearer' })
+      .expect(200);
+    expect(me.body.data.user_id).toBe(response.body.data.user_id);
+    await client().get('/users').auth(token, { type: 'bearer' }).expect(403);
+    await client()
+      .post('/auth/register')
+      .send({ ...input, email: ' CLIENTE@EXAMPLE.COM ' })
+      .expect(409);
+  });
+
+  it.each([
+    { ...input, name: ' ' },
+    { ...input, email: 'invalid' },
+    { ...input, password: 'short' },
+    { ...input, password: 'x'.repeat(129) },
+    { ...input, role: 'admin' },
+    { ...input, role: 'cliente' },
+    { ...input, credential_version: 99 },
+  ])('rejects invalid or privileged public registration %#', async (body) => {
+    await client().post('/auth/register').send(body).expect(422);
+    expect(await UserModel.count()).toBe(1);
+  });
+
   it('logs in, returns safe identity and validates the same token', async () => {
     const response = await client()
       .post('/auth/login')
