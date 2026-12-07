@@ -10,6 +10,8 @@ import { UsecaseModule } from './nest-modules/usecase-module/usecase.module';
 import { EventModule } from './nest-modules/event-module/event.module';
 import { AuthModule } from './nest-modules/auth-module/auth.module';
 
+import { UsersModule } from './nest-modules/users-module/users.module';
+
 @Module({
   imports: [
     ConfigModule.forRoot(),
@@ -18,6 +20,7 @@ import { AuthModule } from './nest-modules/auth-module/auth.module';
     SharedModule,
     UsecaseModule,
     AuthModule,
+    UsersModule,
     CategoriesModule,
     CastMembersModule,
     GenresModule,

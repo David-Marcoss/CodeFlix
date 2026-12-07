@@ -3,6 +3,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AppModule } from '../../../app.module';
 import { applyGlobalConfig } from '../../global-config';
 
+import { seedAuthUsers } from './auth-fixtures';
+
 export function startApp() {
   let _app: INestApplication;
 
@@ -14,6 +16,7 @@ export function startApp() {
     _app = moduleFixture.createNestApplication();
     applyGlobalConfig(_app);
     await _app.init();
+    await seedAuthUsers();
   });
 
   afterEach(async () => {

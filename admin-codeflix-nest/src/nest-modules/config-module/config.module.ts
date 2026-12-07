@@ -61,6 +61,7 @@ export class ConfigModule extends NestConfigModule {
       ...otherOptions,
       validationSchema: Joi.object({
         ...CONFIG_DB_SCHEMA,
+        JWT_ACCESS_TTL_SECONDS: Joi.number().integer().min(1).default(3600),
       }),
     });
   }

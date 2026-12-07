@@ -8,7 +8,9 @@ import {
   ConfigModule,
 } from '../config-module/config.module';
 
-const models = [CategoryModel];
+import { UserModel } from '../../core/user/infra/db/sequelize/user.model';
+
+const models = [CategoryModel, UserModel];
 
 export function getSequelizeOptions(
   configService: ConfigService<CONFIG_DB_SCHEMA_TYPES>,

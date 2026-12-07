@@ -46,7 +46,6 @@ services:
     extends:
       file: ./admin-codeflix-nest/docker-compose.yaml
       service: rabbitmq
-    build: ./admin-codeflix-nest/.docker/rabbitmq
 
   admin:
     build: ./admin-codeflix-react
@@ -74,14 +73,6 @@ services:
       timeout: 5s
       retries: 20
 
-  keycloak:
-    image: quay.io/keycloak/keycloak:21.1
-    command: start-dev
-    ports:
-      - 8080:8080
-    environment:
-      - KEYCLOAK_ADMIN=admin
-      - KEYCLOAK_ADMIN_PASSWORD=admin
   portal:
     build: ./user-portal-codeflix-next
     ports:

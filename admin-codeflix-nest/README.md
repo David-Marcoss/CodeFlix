@@ -57,7 +57,7 @@ O projeto foi construído para estudar e demonstrar:
 - Autenticação por Bearer Token.
 - Validação de JWT com algoritmo RS256.
 - Autorização por role administrativa `admin-catalog`.
-- Ambiente opcional com Keycloak para emissão de tokens.
+- Autenticação própria com JWT RS256 e gerenciamento de usuários admin/cliente.
 
 ## Visão arquitetural
 
@@ -298,7 +298,7 @@ As migrations são gerenciadas pelo Umzug e ficam próximas aos respectivos mód
 | RabbitMQ                  | Mensageria e processamento assíncrono                    |
 | EventEmitter2             | Mediação de eventos dentro da aplicação                  |
 | Cloudinary                | Armazenamento de imagens e vídeos                        |
-| Keycloak                  | Provedor de identidade no ambiente local                 |
+| JWT RS256                 | Autenticação própria da API                              |
 | JWT com RS256             | Autenticação e autorização                               |
 | class-validator           | Validação de entradas e regras                           |
 | class-transformer         | Transformação e serialização                             |
@@ -370,6 +370,7 @@ DB_AUTO_LOAD_MODELS=true
 
 JWT_PRIVATE_KEY="chave-privada-rsa"
 JWT_PUBLIC_KEY="chave-publica-rsa"
+JWT_ACCESS_TTL_SECONDS=3600
 
 RABBITMQ_URI=amqp://admin:admin@localhost:5672
 RABBITMQ_REGISTER_HANDLER=false
@@ -382,7 +383,27 @@ CLOUDNARY_UPLOAD_PATH=uploads
 
 Ao executar a aplicação dentro do Docker Compose, utilize `db` como `DB_HOST`, a porta interna `3306` e `rabbitmq` como host do broker.
 
-As chaves JWT podem ser fornecidas pelo Keycloak ou por outro emissor compatível com RS256.
+As chaves JWT são um par RSA próprio da aplicação. A autenticação usa
+`POST /auth/login` com `{ "email": "...", "password": "..." }`; a resposta é
+`{ "data": { "access_token": "...", "token_type": "Bearer", "expires_in": 3600, "user": { ... } } }`.
+Envie `Authorization: Bearer <access_token>` nas chamadas protegidas.
+`GET /auth/me` retorna a identidade atual e `GET /auth` valida o token.
+
+Após `npm run migrate:ts -- up`, configure `ADMIN_NAME`, `ADMIN_EMAIL` e
+`ADMIN_PASSWORD` e execute `npm run create:admin` para criar o primeiro admin.
+O comando é idempotente e não altera contas existentes. Os demais cadastros são
+restritos a admins por `POST /users`. Também existem `GET /users`,
+`GET /users/:id`, `PATCH /users/:id` e `DELETE /users/:id`.
+A listagem aceita `filter`, `page`, `per_page` (até 100), `sort` e `sort_dir`,
+retornando `data` e `meta`. Os perfis são `admin` e `cliente`.
+
+JWTs expiram em uma hora por padrão, sem refresh token. Troca de senha invalida
+os tokens anteriores; exclusão e perfil são conferidos a cada requisição.
+Senhas têm entre 8 e 128 caracteres e são armazenadas com scrypt e salt individual.
+Senha e hash nunca são retornados. Na edição, omitir `password` mantém a senha;
+`password` vazio é inválido. E-mail duplicado e proteção do último admin retornam
+409; validações retornam 422. Não há cadastro público nem importação do Keycloak.
+Veja [a configuração Docker e geração de chaves](../README.docker.md).
 
 ## Instalação
 
@@ -437,14 +458,6 @@ Para encerrar o ambiente:
 docker compose down
 ```
 
-O Keycloak pode ser iniciado separadamente:
-
-```bash
-docker compose -f docker-compose.keycloak.yaml up -d
-```
-
-Ele ficará disponível em `http://localhost:8080`. O realm, o client e a role `admin-catalog` precisam ser configurados no Keycloak.
-
 ## Migrations
 
 As migrations são executadas pelo entrypoint `src/migrate.ts` e gerenciadas pelo Umzug.
@@ -453,19 +466,19 @@ Para executar a versão compilada:
 
 ```bash
 npm run build
-node dist/src/migrate.js up
+node dist/migrate.js up
 ```
 
 Para reverter a migration mais recente:
 
 ```bash
-node dist/src/migrate.js down
+node dist/migrate.js down
 ```
 
 Consulte os comandos disponíveis:
 
 ```bash
-node dist/src/migrate.js --help
+node dist/migrate.js --help
 ```
 
 ## Testes

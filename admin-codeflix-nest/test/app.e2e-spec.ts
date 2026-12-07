@@ -12,6 +12,8 @@ import { WrapperDataInterceptor } from '../src/nest-modules/shared-module/interc
 import { NotFoundErrorFilter } from '../src/nest-modules/shared-module/filters/not-found-error.filter';
 import { EntityValidationErrorFilter } from '../src/nest-modules/shared-module/filters/entity-validation-error.filter';
 
+import { seedAuthUsers } from '../src/nest-modules/shared-module/testing/auth-fixtures';
+
 describe('AppModule (e2e)', () => {
   let app: INestApplication<App>;
 
@@ -36,6 +38,7 @@ describe('AppModule (e2e)', () => {
       new EntityValidationErrorFilter(),
     );
     await app.init();
+    await seedAuthUsers();
   });
 
   it('/categories (GET)', () => {
