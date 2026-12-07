@@ -1,43 +1,65 @@
-const API_URL = process.env.API_URL || 'http://localhost:3001';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { AUTH_COOKIE } from '../lib/auth/server';
 
 export interface ApiQueryParams {
-  [key: string]: string | number | boolean;
+  [key: string]: string | number | boolean | string[] | undefined;
 }
 
 export interface RequestOptions {
-  _page?: number;
-  _per_page?: number;
-  rating_like?: string;
+  page?: number;
+  per_page?: number;
+  sort?: string;
+  sort_dir?: 'asc' | 'desc';
 }
 
 export const defaultOptions: RequestOptions = {
-  _page: 1,
-  _per_page: 10,
+  page: 1,
+  per_page: 15,
 };
 
 export function buildQueryString(params: ApiQueryParams) {
-  const query = Object.entries(params)
-    .filter(([, value]) => value !== undefined)
-    .map(([key, value]) => [key, String(value)]);
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined) continue;
+    if (Array.isArray(value))
+      value.forEach((item) => query.append(`${key}[]`, item));
+    else query.set(key, String(value));
+  }
+  return query.size ? `?${query.toString()}` : '';
+}
 
-  return `?${new URLSearchParams(Object.fromEntries(query)).toString()}`;
+export class CatalogApiError extends Error {
+  constructor(public status: number) {
+    super('Não foi possível carregar o catálogo. Tente novamente.');
+  }
 }
 
 export async function apiRequest<T>(
   endpoint: string,
   query: ApiQueryParams = {},
-  options: RequestOptions = {}
+  options?: RequestOptions
 ): Promise<T> {
-  const mergedOptions: RequestOptions = { ...defaultOptions, ...options };
-  const queryString: string = buildQueryString({ ...query, ...mergedOptions });
-  console.log("quueryString", queryString);
-  try {
-    const response = await fetch(`${API_URL}/${endpoint}${queryString}`);
-    if (!response.ok) {
-      throw new Error(`API request failed: ${response.statusText}`);
+  const token = (await cookies()).get(AUTH_COOKIE)?.value;
+  if (!token) redirect('/auth/login');
+  const baseUrl =
+    process.env.API_URL || process.env.AUTH_API_URL || 'http://localhost:3000';
+  const queryString = buildQueryString({
+    ...(options ? { ...defaultOptions, ...options } : {}),
+    ...query,
+  });
+  const response = await fetch(
+    `${baseUrl.replace(/\/$/, '')}/${endpoint.replace(/^\//, '')}${queryString}`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
     }
-    return response.json();
-  } catch (error) {
-    throw error;
+  );
+  if (response.status === 401 || response.status === 403)
+    redirect('/auth/login');
+  if (!response.ok) {
+    throw new CatalogApiError(response.status);
   }
+  return response.json();
 }

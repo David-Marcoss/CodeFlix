@@ -16,7 +16,7 @@ export default async function SearchPage({
 
   const movie = await getMovieById(id);
 
-  return movie ? (
+  return movie?.videoFileURL ? (
     <Player movie={movie} />
   ) : (
     <main className='min-h-screen overflow-x-hidden bg-[#141414] font-sans text-white'>
@@ -24,7 +24,7 @@ export default async function SearchPage({
 
       <div className='mx-auto w-full max-w-480 px-4 pt-32 pb-16 sm:px-8 lg:px-10 xl:px-4'>
         <div className='flex items-center justify-center text-5xl'>
-          Filme não encontrado !!
+          {movie ? 'Vídeo indisponível no momento.' : 'Filme não encontrado !!'}
         </div>
       </div>
     </main>

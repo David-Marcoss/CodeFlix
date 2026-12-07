@@ -15,10 +15,12 @@ export function SearchForm() {
     setSearchValue(value);
   };
 
-  const onSubmitSearchForm = (event: React.SubmitEvent<HTMLFormElement>) => {
+  const onSubmitSearchForm = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const params = new URLSearchParams(searchParam.toString());
     params.set('title', searchValue);
+    params.delete('page');
+    params.delete('genre');
     navigate.push(`/search?${params.toString()}`);
   };
 
@@ -26,19 +28,23 @@ export function SearchForm() {
     <button
       className='cursor-pointer p-2 hover:rounded-full hover:bg-gray-500'
       onClick={() => setShowSearchForm(!showSearchForm)}
+      aria-label='Abrir busca'
     >
       <Search width={30} height={30} />
     </button>
   ) : (
     <form
-      className='flex w-96 flex-row items-center justify-start gap-4 rounded-4xl border border-gray-600 px-4 py-2'
+      className='flex w-44 flex-row items-center justify-start gap-4 rounded-4xl border border-gray-600 px-4 py-2 sm:w-64 lg:w-96'
       onSubmit={onSubmitSearchForm}
     >
       <Search width={30} height={30} />
       <input
         type='text'
-        className='flex-1 border-none p-1 text-lg outline-none focus:ring-0'
-        placeholder='Títulos, Generos, etc'
+        className='min-w-0 flex-1 border-none p-1 text-lg outline-none focus:ring-0'
+        placeholder='Buscar títulos'
+        aria-label='Buscar títulos'
+        value={searchValue}
+        maxLength={255}
         onChange={(e) => onChangeSearchValue(e.target.value)}
       />
     </form>

@@ -6,22 +6,38 @@ Portal em Next.js, React, TypeScript, Tailwind CSS e Zod.
 
 Na raiz do monorepo, siga o [guia Docker](../README.docker.md) e execute
 `docker compose up --build`. O portal fica em <http://localhost:3002>.
-O Compose configura `AUTH_API_URL=http://app:3000` para a API Nest.
+O Compose configura `API_URL` e `AUTH_API_URL` como `http://app:3000` para a API Nest.
 
 Para executar o portal fora do Docker, com a API Nest configurada e disponível:
 
 ```bash
 npm ci
 cp .env.example .env.local
-npm run api:local
-# Em outro terminal:
 npm run dev -- --port 3002
 ```
 
 `AUTH_API_URL` aponta para a API real de autenticação (padrão
 `http://localhost:3000`). Essa variável é usada somente pelo servidor Next.js.
-`API_URL` continua apontando para o catálogo simulado nesta etapa
-(padrão `http://localhost:3001`).
+`API_URL` aponta para o catálogo real (padrão `http://localhost:3000`).
+Se existir um `.env.local` antigo, atualize `API_URL` para a API Nest.
+O portal não depende de JSON Server nem de `db.json`.
+
+## Catálogo
+
+- É necessário entrar para acessar o catálogo. O servidor Next encaminha o JWT
+  do cookie HttpOnly como Bearer para `/catalog/*`; sessões inválidas voltam ao login.
+- A página inicial mostra os filmes publicados mais recentes e seções por
+  categoria ativa. O destaque usa o filme mais recente retornado pela API.
+- O menu carrega as categorias cadastradas no sistema. `Ver todos` e os links do
+  menu abrem `/search?category=UUID`; a busca permite combinar `title`, `category`
+  e `page`, preservando os filtros na paginação.
+- Os serviços convertem `{ data, meta }`, UUIDs, nomes dos relacionamentos e URLs
+  de mídia para os componentes existentes. As imagens do Cloudinary são aceitas
+  pelo Next; mídias ausentes usam um placeholder local. As prévias usam o trailer,
+  e o player usa a URL real do vídeo.
+- Catálogo vazio, filme inexistente e API indisponível têm estados próprios.
+  Rascunhos não são enviados ao portal. Os endpoints administrativos permanecem
+  restritos aos administradores.
 
 ## Cadastro e autenticação
 
@@ -39,8 +55,7 @@ npm run dev -- --port 3002
 - Email duplicado, credenciais inválidas, campos incorretos e indisponibilidade
   são mostrados nos formulários. Requisições de outra origem são rejeitadas.
 - Não há renovação automática de token. Um token copiado continua válido até
-  expirar ou ser invalidado pela API. Recuperação de senha e integração do
-  catálogo com a API real ficam para outra etapa.
+  expirar ou ser invalidado pela API. Recuperação de senha fica para outra etapa.
 
 ## Verificação
 
@@ -50,5 +65,5 @@ npm run lint
 npm run build
 ```
 
-Os testes de autenticação cobrem formulários, contrato com a API, cookies,
-restrição de perfil, sessão, saída e tratamento de erros.
+Os testes cobrem autenticação, contrato com a API, cookies, catálogo,
+filtros, paginação, navegação e tratamento de erros.

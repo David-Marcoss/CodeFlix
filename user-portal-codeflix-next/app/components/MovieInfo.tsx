@@ -18,7 +18,8 @@ export function MovieInfo({ movie, index }: MovieCardProps) {
           muted
           className='h-full w-full rounded-tl-xl rounded-tr-xl object-cover opacity-50 transition duration-1000 ease-in-out'
           poster={movie.bannerFileURL}
-          src={movie.videoFileURL}
+          src={movie.trailerFileURL}
+          preload='none'
         />
       </div>
 

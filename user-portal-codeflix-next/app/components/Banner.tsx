@@ -9,9 +9,10 @@ export function Banner({ bannerMovie }: { bannerMovie: Movie }) {
         autoPlay
         loop
         muted
-        className='-z-10 absolute top-0 h-full w-full object-cover opacity-50 transition duration-1000 ease-in-out lg:block'
+        className='absolute top-0 -z-10 h-full w-full object-cover opacity-50 transition duration-1000 ease-in-out lg:block'
         poster={bannerMovie.bannerFileURL}
-        src={bannerMovie.videoFileURL}
+        src={bannerMovie.trailerFileURL}
+        preload='none'
       />
 
       <Image

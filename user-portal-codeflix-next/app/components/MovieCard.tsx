@@ -4,7 +4,7 @@ import { MovieInfo } from './MovieInfo';
 
 type MovieCardProps = {
   movie: Movie;
-  index: number
+  index: number;
 };
 
 export function MovieCard({ movie, index }: MovieCardProps) {
@@ -14,14 +14,14 @@ export function MovieCard({ movie, index }: MovieCardProps) {
         <Image
           src={movie.thumbFileURL}
           preload
-          alt={`Movie ${movie.id}`}
+          alt={movie.title}
           width={300}
           height={300}
           className='rounded-lg object-cover'
         />
       </div>
 
-      <MovieInfo movie={movie} index={index}/>
+      <MovieInfo movie={movie} index={index} />
     </div>
   );
 }
