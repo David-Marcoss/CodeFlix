@@ -1,40 +1,51 @@
 import { useEffect, useState } from "react"
+import { Box, CircularProgress } from "@mui/material"
 import { useAppDispatch, useAppSelector } from "../../app/hooks"
 import {
   subscribeAuth,
   getAuthSession,
   loginWithPassword,
-} from "./keycloackConfig"
+  restoreSession,
+} from "./authService"
 import {
   logout,
   selectAuth,
-  setAuthToken,
-  setIsAuthenticated,
+  setSession,
   setIsLoading,
-  setUserDetails,
 } from "../../features/auth/authSlice"
 import { apiSlice } from "../../features/api/apiSlice"
 import { LoginPage } from "../../features/login/LoginPage"
 
-export function KeycloakProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({ children }: { children: React.ReactNode }) {
   const dispatch = useAppDispatch()
   const auth = useAppSelector(selectAuth)
+  const [restoring, setRestoring] = useState(true)
   const [error, setError] = useState<string>()
   useEffect(() => {
+    let mounted = true
     const syncSession = () => {
       const session = getAuthSession()
-      if (!session) {
+      if (session)
+        dispatch(
+          setSession({
+            token: session.token,
+            userDetails: session.userDetails,
+          }),
+        )
+      else {
         dispatch(logout())
         dispatch(apiSlice.util.resetApiState())
-        return
       }
-      dispatch(setAuthToken(session.token))
-      dispatch(setUserDetails(session.userDetails))
-      dispatch(setIsAuthenticated(true))
     }
     const unsubscribe = subscribeAuth(syncSession)
     syncSession()
-    return unsubscribe
+    void restoreSession().finally(() => {
+      if (mounted) setRestoring(false)
+    })
+    return () => {
+      mounted = false
+      unsubscribe()
+    }
   }, [dispatch])
 
   const handleLogin = async (email: string, password: string) => {
@@ -42,16 +53,26 @@ export function KeycloakProvider({ children }: { children: React.ReactNode }) {
     setError(undefined)
     try {
       await loginWithPassword(email, password)
-    } catch (error) {
+    } catch (requestError) {
       setError(
-        error instanceof Error
-          ? error.message
+        requestError instanceof Error
+          ? requestError.message
           : "Não foi possível entrar. Tente novamente.",
       )
     } finally {
       dispatch(setIsLoading(false))
     }
   }
+  if (restoring)
+    return (
+      <Box
+        component="output"
+        aria-label="Verificando sessão"
+        sx={{ display: "grid", placeItems: "center", minHeight: "100vh" }}
+      >
+        <CircularProgress />
+      </Box>
+    )
   return auth.isAuthenticated ? (
     <>{children}</>
   ) : (

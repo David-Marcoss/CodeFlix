@@ -11,7 +11,7 @@ import { drawerWidth } from "./MenuDrawer"
 import { Box } from "@mui/material"
 import { useAppSelector } from "../app/hooks"
 import { selectAuth } from "../features/auth/authSlice"
-import { logoutFromKeycloak } from "../shared/auth/keycloackConfig"
+import { logoutSession } from "../shared/auth/authService"
 
 type HeaderProps = {
   handleDrawerClose?: () => void
@@ -80,9 +80,7 @@ export default function Header({ handleDrawerClose }: HeaderProps) {
               color="inherit"
               sx={{ textTransform: "none", fontWeight: 600 }}
               onClick={() => {
-                void logoutFromKeycloak().catch(() =>
-                  window.alert("Não foi possível sair. Tente novamente."),
-                )
+                logoutSession()
               }}
             >
               Sair

@@ -1,6 +1,5 @@
 import { apiSlice } from "../api/apiSlice";
 import type {
-  Video,
   VideosList,
   CreateVideo,
   GetVideoById,

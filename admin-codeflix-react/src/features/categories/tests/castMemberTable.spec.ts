@@ -1,7 +1,6 @@
 import "@testing-library/jest-dom";
 import { createElement } from "react";
 import CategoryTable, { type CategoryTableProps } from "../components/categoriesTable";
-import { BrowserRouter } from "react-router-dom";
 import { renderWithProviders } from "../../../shared/utils/test-utils";
 
 const props: CategoryTableProps = {

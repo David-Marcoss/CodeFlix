@@ -1,9 +1,13 @@
-import { getAccessToken } from "../../shared/auth/keycloackConfig"
+import {
+  getAccessToken,
+  getAuthSession,
+  logoutSession,
+} from "../../shared/auth/authService"
 import { Enviroment } from "../../shared/environments/environment"
 import type { UploadState } from "./uploadSlice"
-import axios, { type AxiosProgressEvent } from "axios"
+import axios, { isAxiosError, type AxiosProgressEvent } from "axios"
 
-interface UploadVideo extends UploadState {
+type UploadVideo = UploadState & {
   signal: AbortSignal
   onUploadProgress: (progressEvent: AxiosProgressEvent) => void
 }
@@ -32,9 +36,20 @@ export const uploadVideoService = async (params: UploadVideo) => {
 
   const token = await getAccessToken()
   const data = formatData(rest)
-  return axios.patch(`${apiEndponit}/${params.videoId}`, data, {
-    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-    onUploadProgress,
-    signal,
-  })
+  if (!token) throw new Error("Sessão expirada. Entre novamente.")
+  return axios
+    .patch(`${apiEndponit}/${params.videoId}`, data, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      onUploadProgress,
+      signal,
+    })
+    .catch(error => {
+      if (
+        isAxiosError(error) &&
+        error.response?.status === 401 &&
+        getAuthSession()?.token === token
+      )
+        logoutSession()
+      throw error
+    })
 }

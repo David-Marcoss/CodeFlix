@@ -1,6 +1,5 @@
 import "@testing-library/jest-dom";
 import { createElement } from "react"; 
-import { BrowserRouter } from "react-router-dom";
 import { renderWithProviders } from "../../../shared/utils/test-utils";
 import type { CategoriesFormProps } from "../components/cayegoriesForm";
 import CategoriesForm from "../components/cayegoriesForm";

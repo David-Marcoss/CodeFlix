@@ -6,12 +6,9 @@ import type {
   GridPaginationModel,
 } from "@mui/x-data-grid";
 import { DataGrid } from "@mui/x-data-grid";
-import { useDeleteGenreMutation } from "../genreSlice";
 import { IconButton, Typography } from "@mui/material";
 import { Delete, Edit } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
-import { useEffect } from "react";
-import { enqueueSnackbar } from "notistack";
 import type { Genre } from "../../../shared/types/genre";
 
 export interface GenreTableProps {

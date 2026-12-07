@@ -4,11 +4,11 @@ import { BrowserRouter } from "react-router-dom";
 import RoutesApp from "./router";
 import { SnackbarProvider } from "notistack";
 import { UploadList } from "./features/uploads/UploadList";
-import { KeycloakProvider } from "./shared/auth/keycloakProvider";
+import { AuthProvider } from "./shared/auth/AuthProvider";
 
 export const App = () => {
   return (
-    <KeycloakProvider>
+    <AuthProvider>
       <BrowserRouter>
         <Layout>
           <SnackbarProvider
@@ -20,6 +20,6 @@ export const App = () => {
           <UploadList />
         </Layout>
       </BrowserRouter>
-    </KeycloakProvider>
+    </AuthProvider>
   );
 };

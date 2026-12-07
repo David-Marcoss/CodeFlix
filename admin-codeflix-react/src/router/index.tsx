@@ -12,6 +12,10 @@ import VideoList from "../features/videos/VideoList";
 import VideoCreate from "../features/videos/VideoCreate";
 import VideoEdit from "../features/videos/VideoEdit";
 
+import UsersList from "../features/users/UsersList";
+import UserForm from "../features/users/UserForm";
+import UsersEdit from "../features/users/UsersEdit";
+
 const RoutesApp = () => {
   return (
     <Routes>
@@ -39,6 +43,11 @@ const RoutesApp = () => {
         <Route Component={VideoList} path="" />
         <Route Component={VideoCreate} path="create" />
         <Route Component={VideoEdit} path="edit/:id" />
+      </Route>
+      <Route path="/users">
+        <Route Component={UsersList} path="" />
+        <Route Component={UserForm} path="create" />
+        <Route Component={UsersEdit} path="edit/:id" />
       </Route>
     </Routes>
   );

@@ -1,12 +1,12 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit"
 import type { RootState } from "../../app/store"
-import type { KeycloakTokenParsed } from "keycloak-js"
+import type { User } from "../../shared/types/user"
 
 export interface AuthState {
   token?: string
   isLoading: boolean
   isAuthenticated: boolean
-  userDetails?: KeycloakTokenParsed
+  userDetails?: User
 }
 
 const initialState: AuthState = {
@@ -18,6 +18,14 @@ const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
+    setSession: (
+      state,
+      action: PayloadAction<{ token: string; userDetails: User }>,
+    ) => {
+      state.token = action.payload.token
+      state.userDetails = action.payload.userDetails
+      state.isAuthenticated = true
+    },
     setAuthToken: (state, action: PayloadAction<string | undefined>) => {
       state.token = action.payload
     },
@@ -27,10 +35,7 @@ const authSlice = createSlice({
     setIsLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload
     },
-    setUserDetails: (
-      state,
-      action: PayloadAction<KeycloakTokenParsed | undefined>,
-    ) => {
+    setUserDetails: (state, action: PayloadAction<User | undefined>) => {
       state.userDetails = action.payload
     },
     logout: () => ({ ...initialState }),
@@ -40,6 +45,7 @@ const authSlice = createSlice({
 export const selectAuth = (state: RootState) => state.auth
 
 export const {
+  setSession,
   setAuthToken,
   setIsAuthenticated,
   setIsLoading,

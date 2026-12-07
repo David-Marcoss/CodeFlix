@@ -62,7 +62,6 @@ describe("GenreEdit", () => {
       findByDisplayValue,
       getByTestId,
       getByRole,
-      findByRole,
       user,
     } = renderEditPage();
 

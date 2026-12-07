@@ -9,7 +9,7 @@ module.exports = {
     "^@mswjs/interceptors/fetch$": "@mswjs/interceptors/fetch/web",
   },
   transformIgnorePatterns: [
-    "/node_modules/(?!(keycloak-js|msw|@mswjs/interceptors|@msw/url|@open-draft/until|until-async|rettime|cookie)/)",
+    "/node_modules/(?!(msw|@mswjs/interceptors|@msw/url|@open-draft/until|until-async|rettime|cookie)/)",
   ],
   setupFilesAfterEnv: ["<rootDir>/src/setupTests.ts"],
   testMatch: ["<rootDir>/src/**/?(*.)+(spec|test).[tj]s?(x)"],

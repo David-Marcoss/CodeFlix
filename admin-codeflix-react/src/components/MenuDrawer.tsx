@@ -18,6 +18,7 @@ import PlayCircleOutlineIcon from "@mui/icons-material/PlayCircleOutlined"
 import { NavLink } from "react-router-dom"
 
 const routes = [
+  { name: "Usuários", path: "/users", icon: PeopleOutlineIcon },
   { name: "Videos", path: "/videos", icon: MovieOutlinedIcon },
   { name: "Categorias", path: "/categories", icon: CategoryOutlinedIcon },
   { name: "Gêneros", path: "/genres", icon: LocalOfferOutlinedIcon },

@@ -6,7 +6,7 @@ import {
   type FetchBaseQueryError,
 } from "@reduxjs/toolkit/query/react"
 import type { RootState } from "../../app/store"
-import { getAccessToken } from "../../shared/auth/keycloackConfig"
+import { getAccessToken, logoutSession } from "../../shared/auth/authService"
 import { Enviroment } from "../../shared/environments/environment"
 
 const baseUrl = Enviroment.API_URL
@@ -29,13 +29,16 @@ const authenticatedBaseQuery: BaseQueryFn<
       if (value !== undefined) headers.set(name, value)
     }
   }
+  let token: string | undefined
   if ((api.getState() as RootState).auth.isAuthenticated) {
     try {
-      const token = await getAccessToken()
+      token = await getAccessToken()
       if (!token) throw new Error("Sessão expirada")
       headers.set("Authorization", `Bearer ${token}`)
     } catch {
+      logoutSession()
       api.dispatch({ type: "auth/logout" })
+      api.dispatch(apiSlice.util.resetApiState())
       return {
         error: {
           status: 401,
@@ -44,12 +47,22 @@ const authenticatedBaseQuery: BaseQueryFn<
       }
     }
   }
-  return rawBaseQuery({ ...request, headers }, api, options)
+  const result = await rawBaseQuery({ ...request, headers }, api, options)
+  if (
+    result.error?.status === 401 &&
+    token &&
+    (api.getState() as RootState).auth.token === token
+  ) {
+    logoutSession()
+    api.dispatch({ type: "auth/logout" })
+    api.dispatch(apiSlice.util.resetApiState())
+  }
+  return result
 }
 
 export const apiSlice = createApi({
   reducerPath: "api",
-  tagTypes: ["Categories", "CastMembers", "Genres", "Videos"],
+  tagTypes: ["Categories", "CastMembers", "Genres", "Videos", "Users"],
   endpoints: () => ({}),
   baseQuery: authenticatedBaseQuery,
 })

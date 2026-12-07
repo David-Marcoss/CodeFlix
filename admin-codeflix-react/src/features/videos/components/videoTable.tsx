@@ -10,7 +10,6 @@ import { Chip, IconButton, Tooltip, Typography } from "@mui/material";
 import { Delete, Edit } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
 import {
-  ratingValues,
   type RatingValues,
   type Video,
 } from "../../../shared/types/videos";
