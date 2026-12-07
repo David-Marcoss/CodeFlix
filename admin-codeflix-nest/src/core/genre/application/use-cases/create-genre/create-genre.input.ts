@@ -19,7 +19,7 @@ export class CreateGenreInput {
   @IsNotEmpty()
   name!: string;
 
-  @IsUUID('4', { each: true })
+  @IsUUID(['4', '5'], { each: true })
   @IsArray()
   @IsNotEmpty()
   categories_id!: string[];

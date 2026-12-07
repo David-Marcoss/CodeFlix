@@ -16,7 +16,7 @@ export type UpdateGenreInputConstructorProps = {
 };
 
 export class UpdateGenreInput {
-  @IsUUID('4', { each: true })
+  @IsUUID(['4', '5'])
   @IsNotEmpty()
   genre_id!: string;
 
@@ -24,7 +24,7 @@ export class UpdateGenreInput {
   @IsOptional()
   name?: string;
 
-  @IsUUID('4', { each: true })
+  @IsUUID(['4', '5'], { each: true })
   @IsArray()
   @IsOptional()
   categories_id?: string[];

@@ -88,19 +88,19 @@ export class UpdateVideoInput {
   @IsNotEmpty()
   is_opened?: boolean;
 
-  @IsUUID('4', { each: true })
+  @IsUUID(['4', '5'], { each: true })
   @IsArray()
   @IsNotEmpty()
   @IsOptional()
   categories_id?: string[];
 
-  @IsUUID('4', { each: true })
+  @IsUUID(['4', '5'], { each: true })
   @IsArray()
   @IsNotEmpty()
   @IsOptional()
   genres_id?: string[];
 
-  @IsUUID('4', { each: true })
+  @IsUUID(['4', '5'], { each: true })
   @IsArray()
   @IsNotEmpty()
   @IsOptional()
