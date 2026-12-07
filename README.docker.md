@@ -17,7 +17,6 @@ As configurações de autenticação e Cloudinary continuam sendo lidas de
 | Admin React | http://localhost:5173 | http://admin:5173 |
 | API Nest | http://localhost:3000 | http://app:3000 |
 | Portal Next.js | http://localhost:3002 | http://portal:3000 |
-| API simulada do portal | http://localhost:3001 | http://portal-api:3001 |
 | MySQL | localhost:3307 | db:3306 |
 | RabbitMQ | localhost:5672 | rabbitmq:5672 |
 | Painel RabbitMQ | http://localhost:15672 | rabbitmq:15672 |
@@ -26,8 +25,9 @@ O RabbitMQ usa `admin` / `admin`; o MySQL usa `root` / `root`.
 Essas credenciais são destinadas ao ambiente local.
 
 Todos os serviços compartilham a rede padrão do Compose. O Next usa
-`API_URL=http://portal-api:3001` nas requisições do servidor. O portal ainda
-consome o contrato de `db.json`; esse contrato não é substituído pela API Nest.
+`API_URL=http://app:3000` nas requisições do servidor. O portal consulta filmes
+publicados e categorias ativas em `/catalog/*`, usando a sessão do cliente.
+Autenticação e catálogo usam a API Nest; o JSON Server foi removido do Compose.
 O admin mantém os dados locais/Redux existentes. Para chamadas à API Nest no
 navegador, use `/api/categories`, por exemplo: o Vite encaminha `/api/*` para
 `http://app:3000/*`, evitando chamadas do navegador a nomes internos do Docker.
@@ -36,8 +36,6 @@ O código dos front-ends é montado para atualização automática. Dependência
 cache do Next e dados do MySQL ficam em volumes separados. Não use
 `docker compose down -v` se quiser manter os dados. Os volumes antigos do Keycloak
 não são removidos por esta migração; suas contas não são importadas.
-O `db.json` é montado
-diretamente: escritas da API simulada alteram esse arquivo no host.
 
 ```bash
 # Parar mantendo os volumes e os dados
@@ -89,9 +87,15 @@ Cadastros seguintes são feitos em **Usuários** no painel. Campos: nome, e-mail
 senha e perfil (`admin` ou `cliente`). Somente admins acessam o painel e a API
 administrativa. Clientes também podem se cadastrar em `/auth/register` no portal;
 o cadastro público cria somente o perfil `cliente`. Login e cadastro usam a API
-Nest por `AUTH_API_URL=http://app:3000`; o catálogo continua simulado nesta etapa.
+Nest por `AUTH_API_URL=http://app:3000`; o catálogo usa `API_URL=http://app:3000`.
 O portal guarda a sessão em cookie HttpOnly, valida a identidade na API e oferece
 saída no cabeçalho. Veja o [README do portal](user-portal-codeflix-next/README.md).
+
+Para popular o catálogo com os dados de demonstração do antigo `db.json`, consulte
+o [seed da API](admin-codeflix-nest/README.md#seed-de-demonstração).
+`docker compose run --rm --no-deps app npm run seed -- --reset --clear-users`
+limpa o catálogo e todas as contas, preservando o schema e as migrations; faça
+backup e pare a API antes de executá-lo. Sem `--clear-users`, as contas são mantidas.
 
 O painel guarda o token no `sessionStorage` da aba. Recarregar valida a sessão em
 `GET /auth/me`; ao expirar é necessário entrar novamente. Sair limpa a sessão

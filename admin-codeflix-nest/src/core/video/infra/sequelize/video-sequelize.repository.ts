@@ -11,6 +11,11 @@ import { VideoModel } from './video-model';
 import { VideoModelMapper } from './video-model-mapper';
 import { SortDirection } from '../../../shared/domain/repository/search-params';
 import { InvalidArgumentError } from '../../../shared/domain/errors/invalid-argument-error';
+import {
+  AudioVideoMediaModel,
+  AudioVideoRelatedField,
+} from './audio-video.model';
+import { AudioVideoMediaStatus } from '../../../shared/domain/value-objects/audio-video-media.vo';
 
 export class VideoSequelizeRepository implements IVideoRepository {
   sortableFields: string[] = ['title', 'created_at'];
@@ -73,11 +78,44 @@ export class VideoSequelizeRepository implements IVideoRepository {
     )!;
     const mediaModel = this.videoModel.associations[relation].target;
     const transaction = this.unitOfWork?.getTransaction();
+    if (!isImage && transaction) {
+      // Serialize audio/video updates so publication sees both committed media fields.
+      await this.videoModel.findByPk(entity.video_id.id, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
+      });
+    }
     await mediaModel.destroy({
       where: { video_id: entity.video_id.id, [fieldColumn]: fieldValue },
       transaction,
     });
     await media.save({ transaction });
+    if (!isImage) {
+      const completed = await AudioVideoMediaModel.findAll({
+        attributes: ['audio_video_related_field'],
+        where: {
+          video_id: entity.video_id.id,
+          status: AudioVideoMediaStatus.COMPLETED,
+        },
+        transaction,
+        ...(transaction ? { lock: transaction.LOCK.UPDATE } : {}),
+      });
+      const fields = new Set(
+        completed.map((item) => item.audio_video_related_field),
+      );
+      if (
+        fields.has(AudioVideoRelatedField.VIDEO) &&
+        fields.has(AudioVideoRelatedField.TRAILER)
+      ) {
+        await this.videoModel.update(
+          { is_published: true },
+          {
+            where: { video_id: entity.video_id.id },
+            transaction,
+          },
+        );
+      }
+    }
     this.unitOfWork?.addAggregateRoot(entity);
   }
 
@@ -309,9 +347,16 @@ export class VideoSequelizeRepository implements IVideoRepository {
     const videoAlias = this.videoModel.name;
     const wheres: {
       field: string;
-      value: string | string[];
+      value: string | string[] | boolean;
       rawCondition: string;
     }[] = [];
+    if (typeof props.filter?.is_published === 'boolean') {
+      wheres.push({
+        field: 'is_published',
+        value: props.filter.is_published,
+        rawCondition: `${videoAlias}.is_published = :is_published`,
+      });
+    }
     if (props.filter?.title) {
       wheres.push({
         field: 'title',

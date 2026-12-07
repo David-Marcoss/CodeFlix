@@ -37,6 +37,10 @@ import { AuthModule } from '../auth-module/auth.module';
     ...Object.values(VIDEOS_PROVIDERS.USE_CASES),
     ...Object.values(VIDEOS_PROVIDERS.VALIDATIONS),
   ],
-  exports: [VIDEOS_PROVIDERS.REPOSITORIES.VIDEO_REPOSITORY.provide],
+  exports: [
+    VIDEOS_PROVIDERS.REPOSITORIES.VIDEO_REPOSITORY.provide,
+    VIDEOS_PROVIDERS.USE_CASES.LIST_VIDEOS_USE_CASE.provide,
+    VIDEOS_PROVIDERS.USE_CASES.GET_VIDEO_USE_CASE.provide,
+  ],
 })
 export class VideosModule {}

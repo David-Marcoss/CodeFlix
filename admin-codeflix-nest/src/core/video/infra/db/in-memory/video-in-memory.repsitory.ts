@@ -17,16 +17,21 @@ export class VideoInMemoryRepository
   ): Promise<void> {
     const current = await this.getById(entity.video_id);
     if (!current) throw new NotFoundError(entity.video_id.id, Video);
-    current[field] = entity[field] as any;
+    if (field === 'video' && entity.video) current.replaceVideo(entity.video);
+    else if (field === 'trailer' && entity.trailer)
+      current.replaceTrailer(entity.trailer);
+    else current[field] = entity[field] as any;
     await this.update(current);
   }
 
   findByIds(ids: VideoId[]): Promise<Video[]> {
+    void ids;
     throw new Error('Method not implemented.');
   }
   existsById(
     ids: VideoId[],
   ): Promise<{ exists: VideoId[]; not_exists: VideoId[] }> {
+    void ids;
     throw new Error('Method not implemented.');
   }
 
@@ -43,6 +48,11 @@ export class VideoInMemoryRepository
     const { categories_id, cast_members_id, genres_id, title } = filter;
 
     return items.filter((i) => {
+      if (
+        typeof filter.is_published === 'boolean' &&
+        i.is_published !== filter.is_published
+      )
+        return false;
       const hasName =
         title && i.title.toLowerCase().includes(title.toLowerCase());
 

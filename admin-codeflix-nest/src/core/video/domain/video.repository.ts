@@ -10,6 +10,7 @@ import { SearchResult } from '../../shared/domain/repository/search-result';
 import { Video, VideoId } from './video.aggregate';
 
 export type VideoFilter = {
+  is_published?: boolean;
   title?: string;
   categories_id?: CategoryId[];
   genres_id?: GenreId[];
@@ -41,6 +42,7 @@ export class VideoSearchParams extends SearchParams<VideoFilter> {
     return new VideoSearchParams({
       ...props,
       filter: {
+        is_published: props.filter?.is_published,
         title: props.filter?.title,
         categories_id,
         genres_id,
@@ -60,6 +62,9 @@ export class VideoSearchParams extends SearchParams<VideoFilter> {
         : value;
 
     const filter = {
+      ...(typeof _value?.is_published === 'boolean' && {
+        is_published: _value.is_published,
+      }),
       ...(_value?.title && { title: `${_value.title}` }),
       ...(_value?.categories_id &&
         _value?.categories_id.length && {

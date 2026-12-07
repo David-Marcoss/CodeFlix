@@ -11,6 +11,7 @@ import { EventModule } from './nest-modules/event-module/event.module';
 import { AuthModule } from './nest-modules/auth-module/auth.module';
 
 import { UsersModule } from './nest-modules/users-module/users.module';
+import { CatalogModule } from './nest-modules/catalog-module/catalog.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { UsersModule } from './nest-modules/users-module/users.module';
     CastMembersModule,
     GenresModule,
     VideosModule,
+    CatalogModule,
   ],
 })
 export class AppModule {}

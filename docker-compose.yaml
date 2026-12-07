@@ -60,25 +60,12 @@ services:
       app:
         condition: service_started
 
-  portal-api:
-    build: ./user-portal-codeflix-next
-    command: ["npm", "run", "api:local", "--", "--host", "0.0.0.0"]
-    ports:
-      - "3001:3001"
-    volumes:
-      - ./user-portal-codeflix-next/db.json:/app/db.json
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://localhost:3001').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-
   portal:
     build: ./user-portal-codeflix-next
     ports:
       - "3002:3000"
     environment:
-      API_URL: http://portal-api:3001
+      API_URL: http://app:3000
       AUTH_API_URL: http://app:3000
       NEXT_TELEMETRY_DISABLED: "1"
     volumes:
@@ -88,8 +75,6 @@ services:
     depends_on:
       volume-init:
         condition: service_completed_successfully
-      portal-api:
-        condition: service_healthy
       app:
         condition: service_started
 

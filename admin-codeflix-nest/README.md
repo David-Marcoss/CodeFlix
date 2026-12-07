@@ -410,6 +410,68 @@ Senha e hash nunca são retornados. Na edição, omitir `password` mantém a sen
 409; validações retornam 422. Não há importação do Keycloak.
 Veja [a configuração Docker e geração de chaves](../README.docker.md).
 
+### Catálogo do portal
+
+As consultas do portal exigem Bearer válido (cliente ou admin) e não liberam os
+endpoints administrativos. Respostas de coleção seguem `{ data, meta }`.
+
+- `GET /catalog/categories?page=1&per_page=100&sort=name&sort_dir=asc`:
+  categorias ativas, com filtro opcional `filter=nome`.
+- `GET /catalog/videos?page=1&per_page=15&sort=created_at&sort_dir=desc`:
+  apenas vídeos publicados. Aceita `filter[title]` e `filter[categories_id][]=UUID`,
+  inclusive combinados. O filtro de publicação é aplicado antes da contagem e
+  paginação e não pode ser alterado pela requisição.
+- `GET /catalog/videos/:id`: detalhe de um vídeo publicado; rascunhos e IDs
+  inexistentes retornam 404.
+
+`per_page` aceita de 1 a 100. Filtros de categorias inativas ou inexistentes
+retornam uma coleção vazia. As URLs de mídias e os relacionamentos seguem
+o contrato `VideoOutput` usado pelo sistema.
+
+A publicação automática é persistida quando vídeo e trailer estão concluídos.
+A migration `2026.12.07T00.00.00.repair-video-publication` corrige uploads antigos
+nessa condição e guarda os IDs afetados em `video_publication_repairs`, permitindo
+reverter somente os registros corrigidos.
+
+### Seed de demonstração
+
+O seed usa os metadados de `user-portal-codeflix-next/db.json`, copiados para
+`src/seeds/data/catalog.json`. São 106 títulos, 20 categorias derivadas dos gêneros,
+20 gêneros e 263 atores, sem duplicar os seis itens de `featured` já presentes em
+`movies`. Títulos, descrições, nomes e anos são preservados; anos como `I (2019)`
+são convertidos para `2019`.
+
+```bash
+# Adicionar os registros com IDs estáveis, sem duplicar ou sobrescrever campos existentes
+docker compose run --rm --no-deps app npm run seed
+
+# Limpar e repopular o catálogo, preservando as contas
+docker compose run --rm --no-deps app npm run seed -- --reset
+
+# Limpar também TODAS as contas de usuários e administradores
+docker compose run --rm --no-deps app npm run seed -- --reset --clear-users
+```
+
+Fora do Docker, use os mesmos argumentos com `npm run seed` na pasta da API.
+Para outra fonte JSON no mesmo formato, defina `CATALOG_SEED_SOURCE` com seu caminho.
+As migrations devem estar aplicadas. O seed é manual e não roda na inicialização.
+Faça um backup antes de `--reset`; pare a API durante a limpeza para impedir
+gravações concorrentes. As tabelas e o histórico de migrations são preservados.
+Validação, limpeza e inserção não apagam o catálogo se a fonte for inválida;
+limpeza e inserção usam uma única transação e rollback em caso de falha.
+
+As mídias antigas do JSON não são importadas. Os registros de demonstração ficam
+publicados para permitir testar a listagem, usando imagem padrão e reprodução
+indisponível no portal. Use `--drafts` para criá-los sem publicação. A duração é
+`0` (não informada). A adaptação técnica das classificações é `g → L`, `pg → 10`,
+`pg-13 → 14`, `r → 16`, `nc-17 → 18`; essa conversão serve aos dados de demonstração.
+Os atores e gêneros são compartilhados entre títulos por nome.
+
+`--clear-users` também remove os administradores. Para voltar ao painel, configure
+manualmente `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e execute `npm run create:admin`
+(ou `docker compose exec app npm run create:admin` com a API em execução).
+O seed não cria credenciais padrão e é bloqueado quando `NODE_ENV=production`.
+
 ## Instalação
 
 ```bash
