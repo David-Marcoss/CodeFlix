@@ -146,6 +146,7 @@ export async function seedCatalog(
         ),
       );
       const resetTables = [
+        'favorites',
         'audio_video_medias',
         'image_medias',
         'cast_member_video',

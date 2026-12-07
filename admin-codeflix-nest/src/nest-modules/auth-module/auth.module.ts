@@ -6,6 +6,7 @@ import { AuthController } from './auth.controller';
 import { CheckIsAdminGuard } from './check-is-admin.guard';
 import { UsersDataModule } from '../users-module/users-data.module';
 import { AuthService } from './auth.service';
+import { CheckIsClientGuard } from './check-is-client.guard';
 
 @Module({
   imports: [
@@ -34,8 +35,8 @@ import { AuthService } from './auth.service';
       inject: [ConfigService],
     }),
   ],
-  providers: [AuthGuard, CheckIsAdminGuard, AuthService],
+  providers: [AuthGuard, CheckIsAdminGuard, CheckIsClientGuard, AuthService],
   controllers: [AuthController],
-  exports: [AuthGuard, CheckIsAdminGuard, UsersDataModule],
+  exports: [AuthGuard, CheckIsAdminGuard, CheckIsClientGuard, UsersDataModule],
 })
 export class AuthModule {}

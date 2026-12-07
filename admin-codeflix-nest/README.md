@@ -433,6 +433,28 @@ A migration `2026.12.07T00.00.00.repair-video-publication` corrige uploads antig
 nessa condição e guarda os IDs afetados em `video_publication_repairs`, permitindo
 reverter somente os registros corrigidos.
 
+### Favoritos do cliente
+
+Os favoritos usam a identidade do Bearer e são restritos ao perfil `cliente`.
+O cliente não informa `user_id`; cada consulta e remoção considera a conta
+autenticada. Os IDs v4 e v5 do catálogo são aceitos.
+
+- `GET /me/favorites?page=1&per_page=15`: coleção de filmes salvos com `{ data, meta }`.
+  Aceita `filter` por título, `sort=created_at|title` e `sort_dir=asc|desc`.
+  Por padrão, ordena pelos favoritos mais recentes. `per_page` aceita de 1 a 100.
+- `GET /me/favorites/ids?page=1&per_page=100`: IDs dos filmes salvos com a mesma
+  paginação, para sincronizar os controles do portal.
+- `PUT /me/favorites/:videoId`: adiciona um filme publicado. Não exige corpo e
+  retorna 204; repetir a operação mantém um único favorito e sua data original.
+- `DELETE /me/favorites/:videoId`: remove o filme da lista da conta autenticada.
+  Retorna 204, inclusive se ele já tiver sido removido.
+
+Filmes não publicados são ocultados antes da contagem e paginação. Filmes
+inexistentes ou indisponíveis não podem ser adicionados (404). Excluir o usuário
+ou o filme remove os favoritos relacionados por chave estrangeira.
+A migration de favoritos é aplicada pelo procedimento normal de migrations.
+Limpar o catálogo com `seed --reset` também remove os favoritos.
+
 ### Seed de demonstração
 
 O seed usa os metadados de `user-portal-codeflix-next/db.json`, copiados para

@@ -15,6 +15,93 @@ import { UpdateVideoUseCase } from '../../core/video/application/use-cases/updat
 import { UploadAudioVideoMediaUseCase } from '../../core/video/application/use-cases/upload-audio-video-media/upload-audio-video-media.use-case';
 import { UploadImageMediaUseCase } from '../../core/video/application/use-cases/upload-image-media/upload-image-media.use-case';
 import { applyGlobalConfig } from '../global-config';
+import { randomUUID } from 'node:crypto';
+import { INestApplication } from '@nestjs/common';
+import { catalogSeedId } from '../../seeds/catalog.seed';
+
+describe('VideoController UUID compatibility', () => {
+  let app: INestApplication;
+  const execute = jest.fn((input: unknown) => input);
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({
+      controllers: [VideoController],
+      providers: [
+        DeleteVideoUseCase,
+        CreateVideoUseCase,
+        FindVideoUseCase,
+        ListVideosUseCase,
+        UpdateVideoUseCase,
+        UploadAudioVideoMediaUseCase,
+        UploadImageMediaUseCase,
+      ].map((provide) => ({ provide, useValue: { execute } })),
+    })
+      .overrideGuard(AuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(CheckIsAdminGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+    app = module.createNestApplication();
+    applyGlobalConfig(app);
+    await app.init();
+  });
+  beforeEach(() => {
+    execute.mockClear();
+  });
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it.each(['v4', 'v5', 'mixed'])(
+    'accepts %s relationships in POST and PATCH /videos',
+    async (version) => {
+      const ids =
+        version === 'v4'
+          ? [randomUUID()]
+          : version === 'v5'
+            ? [catalogSeedId('category', 'Drama')]
+            : [randomUUID(), catalogSeedId('category', 'Drama')];
+      const body = {
+        title: 'Filme',
+        description: 'Descrição',
+        year_launched: 2026,
+        duration: 90,
+        rating: 'L',
+        is_opened: true,
+        categories_id: ids,
+        genres_id: ids,
+        cast_members_id: ids,
+      };
+      await request(app.getHttpServer()).post('/videos').send(body).expect(201);
+      expect(execute).toHaveBeenLastCalledWith(expect.objectContaining(body));
+      const videoId = catalogSeedId('video', '1');
+      const response = await request(app.getHttpServer())
+        .patch(`/videos/${videoId}`)
+        .send(body)
+        .expect(200);
+      expect(response.body.data).toMatchObject({ ...body, video_id: videoId });
+    },
+  );
+
+  it('still rejects invalid relationship IDs at the HTTP boundary', async () => {
+    const response = await request(app.getHttpServer())
+      .patch(`/videos/${catalogSeedId('video', '1')}`)
+      .send({
+        categories_id: ['103'],
+        genres_id: ['invalid'],
+        cast_members_id: ['invalid'],
+      })
+      .expect(400);
+    expect(response.body.message).toEqual(
+      expect.arrayContaining([
+        'each value in categories_id must be a UUID',
+        'each value in genres_id must be a UUID',
+        'each value in cast_members_id must be a UUID',
+      ]),
+    );
+    expect(execute).not.toHaveBeenCalled();
+  });
+});
 
 describe('VideoController GET /videos', () => {
   it.each([

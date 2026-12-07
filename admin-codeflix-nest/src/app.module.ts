@@ -12,6 +12,7 @@ import { AuthModule } from './nest-modules/auth-module/auth.module';
 
 import { UsersModule } from './nest-modules/users-module/users.module';
 import { CatalogModule } from './nest-modules/catalog-module/catalog.module';
+import { FavoritesModule } from './nest-modules/favorites-module/favorites.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { CatalogModule } from './nest-modules/catalog-module/catalog.module';
     GenresModule,
     VideosModule,
     CatalogModule,
+    FavoritesModule,
   ],
 })
 export class AppModule {}
