@@ -21,6 +21,10 @@ jest.mock('@/app/services/category.service', () => ({
   getCategories: jest.fn(),
 }));
 jest.mock('@/app/services/api-request', () => ({ apiRequest: jest.fn() }));
+jest.mock('@/app/components/favorite-button', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 const homeMock = jest.mocked(getHomeCatalog);
 const searchMock = jest.mocked(searchMovies);
 const categoryMock = jest.mocked(getCategories);

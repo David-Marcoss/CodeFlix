@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { Movie } from '../types/movie.interface';
 import Link from 'next/link';
+import FavoriteButton from './favorite-button';
 
 export function Banner({ bannerMovie }: { bannerMovie: Movie }) {
   return (
@@ -41,7 +42,7 @@ export function Banner({ bannerMovie }: { bannerMovie: Movie }) {
             {bannerMovie.description}
           </p>
 
-          <div className='mt-8 flex flex-col gap-3 sm:flex-row sm:gap-4'>
+          <div className='mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-4'>
             <Link
               href={`/movie/watch/${bannerMovie.id}`}
               className='group inline-flex min-h-12 items-center justify-center gap-2.5 rounded-lg bg-white px-7 py-3 text-base font-bold text-black shadow-xl transition duration-200 hover:-translate-y-0.5 hover:bg-white/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white'
@@ -82,6 +83,11 @@ export function Banner({ bannerMovie }: { bannerMovie: Movie }) {
               </svg>
               Mais informações
             </button>
+            <FavoriteButton
+              movieId={bannerMovie.id}
+              title={bannerMovie.title}
+              variant='banner'
+            />
           </div>
         </div>
       </div>

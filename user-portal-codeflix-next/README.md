@@ -39,6 +39,22 @@ O portal não depende de JSON Server nem de `db.json`.
   Rascunhos não são enviados ao portal. Os endpoints administrativos permanecem
   restritos aos administradores.
 
+## Favoritos
+
+- Clientes podem adicionar e remover filmes pelo coração nos cards, nos detalhes
+  exibidos ao passar o mouse e no destaque da página inicial.
+- **Meus favoritos**, no menu, abre `/favorites` com a lista paginada e um estado
+  vazio com acesso ao catálogo. Remover um filme nessa página atualiza a lista;
+  se a última página ficar vazia, o portal volta à última página válida.
+- O estado é carregado da API e compartilhado entre as várias aparições do mesmo
+  filme. Botões mostram o envio em andamento e permitem tentar novamente em caso
+  de erro. Recarregar o portal preserva os favoritos no banco.
+- O servidor Next encaminha a sessão HttpOnly para `/me/favorites`; o token fica
+  no servidor. As mudanças verificam a origem da requisição. Ao sair e entrar
+  com outra conta, o estado anterior é descartado.
+- A lista pertence à conta autenticada e considera apenas filmes publicados.
+  Administradores não usam os endpoints de favoritos do cliente.
+
 ## Cadastro e autenticação
 
 - `/auth/register`: nome, email, senha de 8 a 128 caracteres e confirmação.

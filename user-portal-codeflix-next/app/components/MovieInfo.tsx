@@ -1,5 +1,6 @@
 import { Movie } from '../types/movie.interface';
-import { Play, Plus } from 'lucide-react';
+import { Play } from 'lucide-react';
+import FavoriteButton from './favorite-button';
 
 type MovieCardProps = {
   movie: Movie;
@@ -28,9 +29,7 @@ export function MovieInfo({ movie, index }: MovieCardProps) {
           <h3 className='text-start text-xl font-extrabold'>{movie.title}</h3>
 
           <div className='flex gap-1'>
-            <button className='flex h-10 w-10 items-center justify-center rounded-full border border-gray-600 bg-gray-900 hover:h-11 hover:w-11'>
-              <Plus className='text-center text-white' />
-            </button>
+            <FavoriteButton movieId={movie.id} title={movie.title} />
           </div>
         </div>
 

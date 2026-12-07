@@ -64,9 +64,9 @@ export default function AccountMenu() {
     );
 
   return (
-    <div className='flex flex-col items-end gap-1'>
-      <span className='max-w-40 truncate text-sm text-gray-300'>
-        {user.name}
+    <div className='flex flex-col items-end justify-center gap-1'>
+      <span className='flex items-center justify-center h-9 w-9 truncate rounded-full bg-blue-500 text-center text-sm font-bold text-gray-300'>
+        {user.name[0].toUpperCase()}
       </span>
       <button
         type='button'

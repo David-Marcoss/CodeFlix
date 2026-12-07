@@ -40,6 +40,12 @@ export default function HeaderNav({ categories }: { categories: Category[] }) {
                 {category.name}
               </Link>
             ))}
+            <Link
+              href='/favorites'
+              className='shrink-0 px-4 py-2 text-lg whitespace-nowrap text-gray-300 hover:rounded-4xl hover:bg-gray-600 hover:font-bold hover:text-white hover:opacity-50'
+            >
+              Meus favoritos
+            </Link>
           </div>
 
           <div className='flex shrink-0 items-center gap-4 lg:gap-8'>

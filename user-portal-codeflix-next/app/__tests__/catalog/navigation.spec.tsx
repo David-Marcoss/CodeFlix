@@ -46,3 +46,19 @@ it('searches within the current category and resets pagination', () => {
   expect(url.searchParams.has('page')).toBe(false);
   expect(url.searchParams.has('genre')).toBe(false);
 });
+
+it('keeps five category links and a separate favorites page link', () => {
+  render(
+    <HeaderNav
+      categories={Array.from({ length: 7 }, (_, i) => ({
+        category_id: `id-${i}`,
+        name: `Categoria ${i}`,
+      }))}
+    />
+  );
+  expect(screen.getAllByRole('link', { name: /^Categoria / })).toHaveLength(5);
+  expect(screen.getByRole('link', { name: 'Meus favoritos' })).toHaveAttribute(
+    'href',
+    '/favorites'
+  );
+});
