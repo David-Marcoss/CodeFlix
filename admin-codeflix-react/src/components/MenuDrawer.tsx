@@ -15,9 +15,11 @@ import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined"
 import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined"
 import PeopleOutlineIcon from "@mui/icons-material/PeopleOutlined"
 import PlayCircleOutlineIcon from "@mui/icons-material/PlayCircleOutlined"
+import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined"
 import { NavLink } from "react-router-dom"
 
 const routes = [
+  { name: "Dashboard", path: "/", icon: DashboardOutlinedIcon },
   { name: "Usuários", path: "/users", icon: PeopleOutlineIcon },
   { name: "Videos", path: "/videos", icon: MovieOutlinedIcon },
   { name: "Categorias", path: "/categories", icon: CategoryOutlinedIcon },
@@ -63,6 +65,7 @@ export default function MenuDrawer({
             <ListItemButton
               component={NavLink}
               to={path}
+              end={path === "/"}
               onClick={handleDrawerClose}
               sx={{
                 borderRadius: 2,

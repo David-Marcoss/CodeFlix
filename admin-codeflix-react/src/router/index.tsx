@@ -15,11 +15,12 @@ import VideoEdit from "../features/videos/VideoEdit";
 import UsersList from "../features/users/UsersList";
 import UserForm from "../features/users/UserForm";
 import UsersEdit from "../features/users/UsersEdit";
+import Dashboard from "../features/dashboard/Dashboard";
 
 const RoutesApp = () => {
   return (
     <Routes>
-      <Route Component={() => <>Teste</>} path="/" />
+      <Route Component={Dashboard} path="/" />
 
       <Route path="/categories">
         <Route Component={CategoriesList} path="" />
