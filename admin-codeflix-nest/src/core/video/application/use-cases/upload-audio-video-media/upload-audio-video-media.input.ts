@@ -2,7 +2,6 @@ import {
   IsNotEmpty,
   IsString,
   IsUUID,
-  validateSync,
   IsIn,
   ValidateNested,
 } from 'class-validator';
@@ -32,11 +31,5 @@ export class UploadAudioVideoMediaInput {
     this.video_id = props.video_id;
     this.file = props.file;
     this.field = props.field;
-  }
-}
-
-export class ValidateUploadAudioVideoMediaInput {
-  static validate(input: UploadAudioVideoMediaInput) {
-    return validateSync(input);
   }
 }

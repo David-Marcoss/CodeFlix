@@ -4,7 +4,6 @@ import InputField from '@/app/components/input-field';
 export default function ForgotPasswordForm() {
   const onSubmit = (event: React.MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
-    console.log('Form submitted');
   };
 
   return (

@@ -1,4 +1,3 @@
-import "./App.css";
 import Layout from "./components/Layout";
 import { BrowserRouter } from "react-router-dom";
 import RoutesApp from "./router";

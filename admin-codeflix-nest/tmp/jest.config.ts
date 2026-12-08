@@ -12,7 +12,6 @@ const config: Config = {
     '-interface.ts',
     'shared/testing',
     'shared-module/testing',
-    'validator-rules.ts',
     '-fixture.ts',
     '.input.ts',
     '.d.ts',

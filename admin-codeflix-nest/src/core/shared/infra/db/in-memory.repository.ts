@@ -19,11 +19,11 @@ export abstract class InMemoryRepository<
 > implements IRepository<E, EntityId> {
   items: E[] = [];
 
-  findByIds(ids: EntityId[]): Promise<E[]> {
+  findByIds(_ids: EntityId[]): Promise<E[]> {
     throw new Error('Method not implemented.');
   }
   existsById(
-    ids: EntityId[],
+    _ids: EntityId[],
   ): Promise<{ exists: EntityId[]; not_exists: EntityId[] }> {
     throw new Error('Method not implemented.');
   }
@@ -84,15 +84,6 @@ export abstract class InMemorySearchableRepository<
   implements ISearchableRepository<E, EntityId, Filter>
 {
   sortableFields!: string[];
-
-  findByIds(ids: EntityId[]): Promise<E[]> {
-    throw new Error('Method not implemented.');
-  }
-  existsById(
-    ids: EntityId[],
-  ): Promise<{ exists: EntityId[]; not_exists: EntityId[] }> {
-    throw new Error('Method not implemented.');
-  }
 
   async search(props: SearchParams<Filter>): Promise<SearchResult<E>> {
     const sortItems = await this.applyFilter(this.items, props.filter ?? null);

@@ -2,7 +2,6 @@ import {
   IsNotEmpty,
   IsString,
   IsUUID,
-  validateSync,
   IsIn,
 } from 'class-validator';
 import { AudioVideoMediaStatus } from '../../../../shared/domain/value-objects/audio-video-media.vo';
@@ -38,11 +37,5 @@ export class ProcessAudioVideoMediaInput {
     this.status = props.status;
     this.encoded_location = props.encoded_location;
     this.field = props.field;
-  }
-}
-
-export class ValidateProcessAudioVideoMediaInput {
-  static validate(input: ProcessAudioVideoMediaInput) {
-    return validateSync(input);
   }
 }

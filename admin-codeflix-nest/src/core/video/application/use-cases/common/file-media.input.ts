@@ -2,7 +2,6 @@ import {
   IsNotEmpty,
   IsString,
   IsInt,
-  validateSync,
   IsInstance,
 } from 'class-validator';
 
@@ -35,11 +34,5 @@ export class FileMediaInput {
     this.mime_type = props.mime_type;
     this.data = props.data;
     this.size = props.size;
-  }
-}
-
-export class ValidateFileMediaInput {
-  static validate(input: FileMediaInput) {
-    return validateSync(input);
   }
 }

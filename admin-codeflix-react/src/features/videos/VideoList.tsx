@@ -24,13 +24,10 @@ export default function VideoList() {
 
   const [deleteVideo, deleteResult] = useDeleteVideoMutation();
 
-  // const { current_page, per_page, total } = result?.meta;
-
   const videos = result?.data ?? [];
 
   const onFilterChange = (filter: GridFilterModel) => {
     if (filter.quickFilterValues && filter.quickFilterValues.length > 0) {
-      console.log(filter.quickFilterValues.join(" "));
 
       setSearch(filter.quickFilterValues.join(" "));
       return;

@@ -1,4 +1,4 @@
-import { IsEnum, IsNotEmpty, IsString, validateSync } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsString } from 'class-validator';
 
 export enum CastMenberTypeEnum {
   ACTOR = 'actor',
@@ -25,11 +25,5 @@ export class CreateCastMemberInput {
       props.type === 'actor'
         ? CastMenberTypeEnum.ACTOR
         : CastMenberTypeEnum.DIRECTOR;
-  }
-}
-
-export class ValidateCreateCastMemberInput {
-  static validate(input: CreateCastMemberInput) {
-    return validateSync(input);
   }
 }

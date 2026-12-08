@@ -1,16 +1,11 @@
-import type { Action, ThunkAction } from "@reduxjs/toolkit";
 import { combineSlices, configureStore } from "@reduxjs/toolkit";
 import { setupListeners } from "@reduxjs/toolkit/query";
-import categoryReducer from "../features/categories/categorySlice";
-import castMemberReducer from "../features/castMembers/castMemberSlice";
 import { apiSlice } from "../features/api/apiSlice";
 import { uploadReducer } from "../features/uploads/uploadSlice";
 import { uploadsQueeMiddleware } from "../shared/middleware/uploadsMiddleware";
 import { authReducer } from "../features/auth/authSlice";
 
 const rootReducer = combineSlices({
-  category: categoryReducer,
-  castMember: castMemberReducer,
   uploads: uploadReducer,
   auth: authReducer,
   [apiSlice.reducerPath]: apiSlice.reducer,
@@ -41,9 +36,3 @@ export const makeStore = (preloadedState?: Partial<RootState>) => {
 export type AppStore = ReturnType<typeof makeStore>;
 // Infer the `AppDispatch` type from the store itself
 export type AppDispatch = AppStore["dispatch"];
-export type AppThunk<ThunkReturnType = void> = ThunkAction<
-  ThunkReturnType,
-  RootState,
-  unknown,
-  Action
->;

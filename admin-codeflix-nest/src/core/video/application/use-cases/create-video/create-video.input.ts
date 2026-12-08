@@ -6,7 +6,6 @@ import {
   IsUUID,
   Min,
   IsInt,
-  validateSync,
 } from 'class-validator';
 import { RatingValues } from '../../../domain/rating.vo';
 
@@ -76,11 +75,5 @@ export class CreateVideoInput {
     this.categories_id = props.categories_id;
     this.genres_id = props.genres_id;
     this.cast_members_id = props.cast_members_id;
-  }
-}
-
-export class ValidateCreateVideoInput {
-  static validate(input: CreateVideoInput) {
-    return validateSync(input);
   }
 }

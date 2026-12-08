@@ -22,8 +22,6 @@ export default function CategoriesList() {
     perPage,
   });
 
-  // const { current_page, per_page, total } = result?.meta;
-
   const categories = result?.data ?? [];
 
   const onFilterChange = (filter: GridFilterModel) => {

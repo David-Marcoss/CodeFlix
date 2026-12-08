@@ -3,7 +3,6 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  validateSync,
 } from 'class-validator';
 import { CastMenberTypeEnum } from '../create-cast-member/create-cast-member.input';
 
@@ -35,11 +34,5 @@ export class UpdateCastMemberInput {
         props.type === 'actor'
           ? CastMenberTypeEnum.ACTOR
           : CastMenberTypeEnum.DIRECTOR);
-  }
-}
-
-export class ValidateUpdateCastMemberInput {
-  static validate(input: UpdateCastMemberInput) {
-    return validateSync(input);
   }
 }

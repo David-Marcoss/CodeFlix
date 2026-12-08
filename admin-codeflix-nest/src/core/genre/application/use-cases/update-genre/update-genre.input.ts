@@ -5,7 +5,6 @@ import {
   IsOptional,
   IsString,
   IsUUID,
-  validateSync,
 } from 'class-validator';
 
 export type UpdateGenreInputConstructorProps = {
@@ -41,11 +40,5 @@ export class UpdateGenreInput {
     props.is_active !== null &&
       props.is_active !== undefined &&
       (this.is_active = props.is_active);
-  }
-}
-
-export class ValidateUpdateGenreInput {
-  static validate(input: UpdateGenreInput) {
-    return validateSync(input);
   }
 }

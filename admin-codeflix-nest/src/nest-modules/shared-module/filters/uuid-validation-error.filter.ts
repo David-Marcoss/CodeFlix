@@ -5,7 +5,7 @@ import { UuidValidationError } from '../../../core/shared/domain/value-objects/u
 
 @Catch(UuidValidationError)
 export class UuidValidationErrorFilter implements ExceptionFilter {
-  catch(exception: UuidValidationError, host: ArgumentsHost) {
+  catch(_exception: UuidValidationError, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse();
 

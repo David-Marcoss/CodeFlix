@@ -28,8 +28,6 @@ const deleteGenreQueryMutation = (genre: { genre_id: string }) => {
 };
 
 const getGenresQuery = (params: SearchParams) => {
-
-  console.log("getGenresQuery", `${route}?${formatSearchParams(params)}`);
   return {
     url: `${route}?${formatSearchParams(params)}`,
     method: "GET",

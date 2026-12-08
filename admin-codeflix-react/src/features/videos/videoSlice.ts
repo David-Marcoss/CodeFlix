@@ -26,7 +26,6 @@ const deleteVideoQueryMutation = (video: { id: string }) => {
 };
 
 const getVideosQuery = (params: SearchParams) => {
-  console.log("getVideosQuery", `${route}?${formatSearchParams(params)}`);
   return {
     url: `${route}?${formatSearchParams(params)}`,
     method: "GET",

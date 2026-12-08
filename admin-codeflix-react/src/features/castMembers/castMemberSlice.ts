@@ -1,4 +1,3 @@
-import { createSlice } from "@reduxjs/toolkit";
 import { apiSlice } from "../api/apiSlice";
 import type {
   CastMember,
@@ -9,12 +8,6 @@ import type {
 } from "../../shared/types/castMember";
 import type { SearchParams } from "../../shared/types/searchParams";
 import { formatSearchParams } from "../../shared/utils/formatSearchParams";
-
-const castMemberSlice = createSlice({
-  name: "castMember",
-  initialState: [],
-  reducers: {},
-});
 
 const deleteCastMemberQueryMutation = (castMember: {
   cast_member_id: string;
@@ -81,8 +74,6 @@ const castMemberApiSlice = apiSlice.injectEndpoints({
     }),
   }),
 });
-
-export default castMemberSlice.reducer;
 
 export const {
   useGetCastMembersQuery,

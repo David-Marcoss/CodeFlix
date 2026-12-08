@@ -3,7 +3,6 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  validateSync,
 } from 'class-validator';
 
 export type UpdateCategoryInputConstructorProps = {
@@ -38,11 +37,5 @@ export class UpdateCategoryInput {
     props.is_active !== null &&
       props.is_active !== undefined &&
       (this.is_active = props.is_active);
-  }
-}
-
-export class ValidateUpdateCategoryInput {
-  static validate(input: UpdateCategoryInput) {
-    return validateSync(input);
   }
 }

@@ -22,8 +22,6 @@ export default function CastMembersList() {
     perPage,
   });
 
-  // const { current_page, per_page, total } = result?.meta;
-
   const castMembers = result?.data ?? [];
 
   const onFilterChange = (filter: GridFilterModel) => {

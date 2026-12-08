@@ -54,10 +54,6 @@ export default function Header({ handleDrawerClose }: HeaderProps) {
         >
           <MenuIcon />
         </IconButton>
-        {/* <Typography variant="h6" sx={{ flexGrow: 1, fontWeight: 600 }}>
-          CodeFlix
-        </Typography> */}
-
         <Box sx={{ flex: 1 }}></Box>
         <Box>
           <Tooltip
