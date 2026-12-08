@@ -13,7 +13,8 @@ export const cookieOptions = {
 export class AuthApiError extends Error {
   constructor(
     public status: number,
-    message: string
+    message: string,
+    public errors?: Record<string, string>
   ) {
     super(message);
   }
@@ -63,7 +64,11 @@ export function authError(error: unknown) {
     return authResponse(
       {
         message: error.message,
-        ...(error.status === 409 ? { errors: { email: error.message } } : {}),
+        ...(error.errors
+          ? { errors: error.errors }
+          : error.status === 409
+            ? { errors: { email: error.message } }
+            : {}),
       },
       error.status
     );
@@ -89,6 +94,17 @@ export async function authApi<T>(
     }
   );
   if (!response.ok) {
+    let errors: Record<string, string> | undefined;
+    if (response.status === 422) {
+      const body = await response.json().catch(() => null);
+      if (body?.errors && typeof body.errors === 'object') {
+        errors = Object.fromEntries(
+          Object.entries(body.errors).filter(
+            (entry): entry is [string, string] => typeof entry[1] === 'string'
+          )
+        );
+      }
+    }
     const messages: Record<number, string> = {
       401: 'Email ou senha inválidos.',
       403: 'Acesso permitido apenas para clientes.',
@@ -99,7 +115,8 @@ export async function authApi<T>(
     throw new AuthApiError(
       response.status >= 500 ? 503 : response.status,
       messages[response.status] ||
-        'Não foi possível concluir a solicitação. Tente novamente.'
+        'Não foi possível concluir a solicitação. Tente novamente.',
+      errors
     );
   }
   const result: { data: T } = await response.json();

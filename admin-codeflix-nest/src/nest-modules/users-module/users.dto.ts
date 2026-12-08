@@ -57,6 +57,21 @@ export class LoginDto {
   password: string;
 }
 
+export class UpdateAccountDto extends OmitType(CreateUserDto, [
+  'role',
+  'password',
+] as const) {
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsString()
+  @MaxLength(128)
+  current_password?: string;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsString()
+  @Length(8, 128)
+  password?: string;
+}
+
 export class SearchUsersDto {
   @IsOptional()
   @Type(() => Number)

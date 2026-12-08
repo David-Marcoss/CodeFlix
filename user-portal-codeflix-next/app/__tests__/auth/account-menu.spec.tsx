@@ -44,7 +44,14 @@ it('restores the customer identity and logs out', async () => {
   });
   fetchMock.mockResolvedValueOnce({ ok: true });
   render(<AccountMenu />);
-  expect(await screen.findByText('Cliente')).toBeInTheDocument();
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Menu da conta de Cliente' })
+  );
+  expect(screen.getByText('Cliente')).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Conta' })).toHaveAttribute(
+    'href',
+    '/account'
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
   await waitFor(() => expect(replace).toHaveBeenCalledWith('/auth/login'));
   expect(fetchMock).toHaveBeenLastCalledWith('/auth/logout/api', {
@@ -61,7 +68,10 @@ it('keeps the identity visible and allows retry when logout fails', async () => 
   });
   fetchMock.mockRejectedValueOnce(new TypeError('offline'));
   render(<AccountMenu />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Sair' }));
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Menu da conta de Cliente' })
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Sair' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Não foi possível sair'
   );
@@ -75,11 +85,52 @@ it('clears an expired session when the window regains focus', async () => {
     json: async () => ({ data: user }),
   });
   render(<AccountMenu />);
-  await screen.findByText('Cliente');
+  await screen.findByRole('button', { name: 'Menu da conta de Cliente' });
   fetchMock.mockResolvedValueOnce({ status: 401 });
   fireEvent(window, new Event('focus'));
   await waitFor(() =>
-    expect(screen.queryByText('Cliente')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Menu da conta de Cliente' })
+    ).not.toBeInTheDocument()
   );
   expect(screen.getByRole('link', { name: 'Entrar' })).toBeInTheDocument();
+});
+
+it('toggles the dropdown and closes it on Escape, outside click and account navigation', async () => {
+  fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: user }) });
+  render(<AccountMenu />);
+  const trigger = await screen.findByRole('button', {
+    name: 'Menu da conta de Cliente',
+  });
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('link', { name: 'Conta' })).not.toBeInTheDocument();
+  fireEvent.click(trigger);
+  expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  screen.getByRole('link', { name: 'Conta' }).focus();
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(trigger).toHaveFocus();
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(trigger);
+  fireEvent.pointerDown(document.body);
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(trigger);
+  fireEvent.click(screen.getByRole('link', { name: 'Conta' }));
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+});
+
+it('refreshes the identity after account editing', async () => {
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({ data: user }),
+  });
+  render(<AccountMenu />);
+  await screen.findByRole('button', { name: 'Menu da conta de Cliente' });
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({ data: { ...user, name: 'Novo nome' } }),
+  });
+  fireEvent(window, new Event('codeflix:account-updated'));
+  expect(
+    await screen.findByRole('button', { name: 'Menu da conta de Novo nome' })
+  ).toBeInTheDocument();
 });

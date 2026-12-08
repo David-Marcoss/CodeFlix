@@ -183,6 +183,195 @@ describe('Own authentication and users (real guards, database and password hashi
     expect(me.body.data.email).toBe('admin@example.com');
   });
 
+  it('allows customers to edit only their own account and preserves an omitted password', async () => {
+    const user = await persist();
+    const other = await persist();
+    const response = await client()
+      .patch('/auth/me')
+      .auth(tokenFor(user), { type: 'bearer' })
+      .send({
+        name: ' Novo nome ',
+        email: ' NOVO@EXAMPLE.COM ',
+        current_password: password,
+      })
+      .expect(200);
+    expect(response.body.data.user).toMatchObject({
+      user_id: user.props.user_id,
+      name: 'Novo nome',
+      email: 'novo@example.com',
+      role: 'cliente',
+    });
+    expect(response.text).not.toContain('password');
+    expect(response.text).not.toContain('credential_version');
+    expect((await UserModel.findByPk(user.props.user_id))!.password_hash).toBe(
+      passwordHash,
+    );
+    expect((await UserModel.findByPk(other.props.user_id))!.name).toBe(
+      other.props.name,
+    );
+    expect((await UserModel.findByPk(admin.props.user_id))!.email).toBe(
+      admin.props.email,
+    );
+    await client()
+      .get('/auth/me')
+      .auth(response.body.data.access_token, { type: 'bearer' })
+      .expect(200);
+    await client()
+      .post('/auth/login')
+      .send({ email: 'novo@example.com', password })
+      .expect(200);
+    await client()
+      .post('/auth/login')
+      .send({ email: user.props.email, password })
+      .expect(401);
+  });
+
+  it.each([undefined, ''])(
+    'allows name-only edits without the current password (%s)',
+    async (current_password) => {
+      const user = await persist();
+      const response = await client()
+        .patch('/auth/me')
+        .auth(tokenFor(user), { type: 'bearer' })
+        .send({
+          name: 'Novo nome',
+          email: user.props.email.toUpperCase(),
+          current_password,
+        })
+        .expect(200);
+      expect(response.body.data.user).toMatchObject({
+        user_id: user.props.user_id,
+        name: 'Novo nome',
+        email: user.props.email,
+      });
+      const stored = (await UserModel.findByPk(user.props.user_id))!;
+      expect(stored.password_hash).toBe(passwordHash);
+      expect(stored.credential_version).toBe(user.props.credential_version);
+      await client()
+        .get('/auth/me')
+        .auth(response.body.data.access_token, { type: 'bearer' })
+        .expect(200);
+    },
+  );
+
+  it.each([{ email: 'novo@example.com' }, { password: 'nova-senha-123' }])(
+    'requires the current password for credential changes %#',
+    async (changes) => {
+      const user = await persist();
+      const response = await client()
+        .patch('/auth/me')
+        .auth(tokenFor(user), { type: 'bearer' })
+        .send({ name: user.props.name, email: user.props.email, ...changes })
+        .expect(422);
+      expect(response.body.errors).toEqual({
+        current_password:
+          'Informe sua senha atual para alterar o email ou a senha.',
+      });
+      const stored = (await UserModel.findByPk(user.props.user_id))!;
+      expect(stored.email).toBe(user.props.email);
+      expect(stored.password_hash).toBe(passwordHash);
+    },
+  );
+
+  it('requires authentication, the client role and rejects an incorrect supplied password', async () => {
+    const user = await persist();
+    const body = {
+      name: user.props.name,
+      email: user.props.email,
+      current_password: password,
+    };
+    await client().patch('/auth/me').send(body).expect(401);
+    await client()
+      .patch('/auth/me')
+      .auth(adminToken, { type: 'bearer' })
+      .send(body)
+      .expect(403);
+    const response = await client()
+      .patch('/auth/me')
+      .auth(tokenFor(user), { type: 'bearer' })
+      .send({ ...body, name: 'Não deve salvar', current_password: 'wrong' })
+      .expect(422);
+    expect(response.body.errors).toEqual({
+      current_password: 'Senha atual incorreta.',
+    });
+    expect((await UserModel.findByPk(user.props.user_id))!.name).toBe(
+      user.props.name,
+    );
+  });
+
+  it.each([
+    { role: 'admin' },
+    { user_id: randomUUID() },
+    { credential_version: 99 },
+    { name: '' },
+    { email: 'invalid' },
+    { current_password: null },
+    { password: null },
+    { password: 'short' },
+  ])('rejects invalid or privileged self edits %#', async (extra) => {
+    const user = await persist();
+    await client()
+      .patch('/auth/me')
+      .auth(tokenFor(user), { type: 'bearer' })
+      .send({
+        name: user.props.name,
+        email: user.props.email,
+        current_password: password,
+        ...extra,
+      })
+      .expect(422);
+    expect((await UserModel.findByPk(user.props.user_id))!.role).toBe(
+      'cliente',
+    );
+  });
+
+  it('rejects an email already used by another account', async () => {
+    const user = await persist();
+    await client()
+      .patch('/auth/me')
+      .auth(tokenFor(user), { type: 'bearer' })
+      .send({
+        name: user.props.name,
+        email: admin.props.email,
+        current_password: password,
+      })
+      .expect(409);
+    expect((await UserModel.findByPk(user.props.user_id))!.email).toBe(
+      user.props.email,
+    );
+  });
+
+  it('rotates the customer password and returns a valid session while invalidating old tokens', async () => {
+    const user = await persist();
+    const oldToken = tokenFor(user);
+    const response = await client()
+      .patch('/auth/me')
+      .auth(oldToken, { type: 'bearer' })
+      .send({
+        name: user.props.name,
+        email: user.props.email,
+        current_password: password,
+        password: 'nova-senha-123',
+      })
+      .expect(200);
+    await client()
+      .get('/auth/me')
+      .auth(oldToken, { type: 'bearer' })
+      .expect(401);
+    await client()
+      .get('/auth/me')
+      .auth(response.body.data.access_token, { type: 'bearer' })
+      .expect(200);
+    await client()
+      .post('/auth/login')
+      .send({ email: user.props.email, password })
+      .expect(401);
+    await client()
+      .post('/auth/login')
+      .send({ email: user.props.email, password: 'nova-senha-123' })
+      .expect(200);
+  });
+
   it.each([
     { email: 'admin@example.com', password: 'wrong' },
     { email: 'unknown@example.com', password },

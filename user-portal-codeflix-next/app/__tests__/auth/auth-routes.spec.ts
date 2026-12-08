@@ -4,6 +4,7 @@ import { POST as login } from '@/app/auth/login/api/route';
 import { POST as register } from '@/app/auth/register/api/route';
 import { POST as logout } from '@/app/auth/logout/api/route';
 import { GET as session } from '@/app/auth/session/api/route';
+import { PATCH as updateAccount } from '@/app/account/api/route';
 import { AUTH_COOKIE } from '@/app/lib/auth/server';
 
 const fetchMock = jest.fn();
@@ -200,3 +201,150 @@ it('logs out by clearing the cookie', async () => {
   expect(response.status).toBe(200);
   expect(response.headers.get('set-cookie')).toMatch(/Max-Age=0/i);
 });
+
+const accountInput = {
+  name: user.name,
+  email: user.email,
+  current_password: credentials.password,
+  password: '',
+  confirm_password: '',
+};
+function accountRequest(
+  body: unknown = accountInput,
+  token = 'api-token',
+  origin = 'http://localhost:3002'
+) {
+  return new NextRequest('http://localhost:3002/account/api', {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      origin,
+      ...(token ? { cookie: `${AUTH_COOKIE}=${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+it('updates only the authenticated account and renews its HttpOnly session', async () => {
+  upstream({ user, access_token: 'renewed-token', expires_in: 3600 });
+  const response = await updateAccount(accountRequest());
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ data: user });
+  expect(response.cookies.get(AUTH_COOKIE)?.value).toBe('renewed-token');
+  expect(response.headers.get('set-cookie')).toMatch(/HttpOnly/i);
+  expect(fetchMock).toHaveBeenCalledWith(
+    'http://codeflix-api:3000/auth/me',
+    expect.objectContaining({
+      method: 'PATCH',
+      headers: expect.objectContaining({ Authorization: 'Bearer api-token' }),
+      body: JSON.stringify({
+        name: user.name,
+        email: user.email,
+        current_password: credentials.password,
+      }),
+    })
+  );
+});
+
+it('forwards a new password without forwarding its confirmation', async () => {
+  upstream({ user, access_token: 'renewed-token', expires_in: 3600 });
+  const response = await updateAccount(
+    accountRequest({
+      ...accountInput,
+      password: 'nova-senha-123',
+      confirm_password: 'nova-senha-123',
+    })
+  );
+  expect(response.status).toBe(200);
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+    name: user.name,
+    email: user.email,
+    current_password: credentials.password,
+    password: 'nova-senha-123',
+  });
+});
+
+it.each([
+  { ...accountInput, role: 'admin' },
+  { ...accountInput, user_id: 'another-client' },
+  { ...accountInput, current_password: null },
+  {
+    ...accountInput,
+    current_password: '',
+    password: 'nova-senha-123',
+    confirm_password: 'nova-senha-123',
+  },
+  { ...accountInput, password: 'short', confirm_password: 'short' },
+  {
+    ...accountInput,
+    password: 'nova-senha-123',
+    confirm_password: 'different',
+  },
+])('rejects invalid account edits before calling the API %#', async (input) => {
+  expect((await updateAccount(accountRequest(input))).status).toBe(422);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it.each([undefined, ''])(
+  'forwards name-only edits without a current password (%s)',
+  async (current_password) => {
+    upstream({ user, access_token: 'renewed-token', expires_in: 3600 });
+    const response = await updateAccount(
+      accountRequest({ ...accountInput, name: 'Novo nome', current_password })
+    );
+    expect(response.status).toBe(200);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      name: 'Novo nome',
+      email: user.email,
+    });
+    expect(response.cookies.get(AUTH_COOKIE)?.value).toBe('renewed-token');
+  }
+);
+
+it('requires a session and checks origin for account edits', async () => {
+  expect((await updateAccount(accountRequest(accountInput, ''))).status).toBe(
+    401
+  );
+  expect(
+    (
+      await updateAccount(
+        accountRequest(accountInput, 'token', 'https://other.example')
+      )
+    ).status
+  ).toBe(403);
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it('preserves field errors for an incorrect current password', async () => {
+  fetchMock.mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        message: 'Confira os campos informados.',
+        errors: { current_password: 'Senha atual incorreta.' },
+      }),
+      { status: 422 }
+    )
+  );
+  const response = await updateAccount(accountRequest());
+  expect(response.status).toBe(422);
+  expect(await response.json()).toMatchObject({
+    errors: { current_password: 'Senha atual incorreta.' },
+  });
+  expect(response.headers.get('set-cookie')).toBeNull();
+});
+
+it.each([401, 403, 409, 500])(
+  'handles an account update failure (%s) without renewing the session',
+  async (status) => {
+    upstream(null, status);
+    const response = await updateAccount(accountRequest());
+    expect(response.status).toBe(status === 500 ? 503 : status);
+    if (status === 401 || status === 403)
+      expect(response.headers.get('set-cookie')).toMatch(/Max-Age=0/i);
+    else expect(response.headers.get('set-cookie')).toBeNull();
+    if (status === 409)
+      expect(await response.json()).toMatchObject({
+        errors: { email: 'Este email já está cadastrado.' },
+      });
+  }
+);
