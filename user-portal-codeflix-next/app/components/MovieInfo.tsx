@@ -10,7 +10,7 @@ type MovieCardProps = {
 export function MovieInfo({ movie, index }: MovieCardProps) {
   return (
     <div
-      className={`invisible absolute -top-15 ${index === 0 ? 'left-0' : '-left-15'} z-20 flex h-[550px] w-[430px] scale-95 flex-col justify-between gap-4 rounded-xl bg-[#1d1d1d] opacity-0 transition-all duration-500 ease-out group-hover:visible group-hover:scale-100 group-hover:opacity-100`}
+      className={`invisible absolute -top-15 ${index === 0 ? 'left-0' : '-left-15'} z-30 flex h-[550px] w-[430px] scale-95 flex-col justify-between gap-4 rounded-xl bg-[#1d1d1d] opacity-0 transition-all duration-500 ease-out group-hover:visible group-hover:scale-100 group-hover:opacity-100`}
     >
       <div className='h-[50%] w-full rounded-tl-xl rounded-tr-xl'>
         <video
