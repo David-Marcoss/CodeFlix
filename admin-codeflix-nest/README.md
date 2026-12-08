@@ -1,672 +1,362 @@
-# CodeFlix Admin — Catálogo de vídeos com DDD e NestJS
-
-Backend administrativo de um catálogo de vídeos desenvolvido como projeto de estudo sobre Domain-Driven Design (DDD), Clean Architecture, persistência relacional, testes automatizados e comunicação assíncrona.
-
-A aplicação permite administrar categorias, gêneros, membros do elenco, vídeos e arquivos de mídia. As regras de negócio são mantidas independentes do framework HTTP, do ORM, do banco de dados, do armazenamento de arquivos e do sistema de mensageria.
-
-## Objetivos do projeto
-
-O projeto foi construído para estudar e demonstrar:
-
-- Modelagem de domínio com entidades, agregados e objetos de valor.
-- Separação entre domínio, aplicação, infraestrutura e apresentação.
-- Casos de uso independentes do NestJS.
-- Repository Pattern e inversão de dependência.
-- Mapeamento entre agregados de domínio e models de persistência.
-- Transações com Unit of Work.
-- Eventos de domínio e eventos de integração.
-- Processamento assíncrono de mídias com RabbitMQ.
-- Autenticação JWT e autorização baseada em roles.
-- Testes unitários, de integração e end-to-end.
-- Migrations, containers e pipeline de CI/CD.
-
-## Funcionalidades
-
-### Categorias
-
-- Criação, edição e exclusão.
-- Ativação e desativação.
-- Consulta por identificador.
-- Pesquisa paginada com filtro e ordenação.
-
-### Gêneros
-
-- Criação, edição e exclusão.
-- Associação com uma ou mais categorias.
-- Validação da existência das categorias relacionadas.
-- Pesquisa paginada.
-
-### Membros do elenco
-
-- Cadastro de atores e diretores.
-- Atualização, consulta, pesquisa e exclusão.
-- Validação do tipo do membro do elenco.
-
-### Vídeos
-
-- Cadastro dos dados principais do vídeo.
-- Associação com categorias, gêneros e membros do elenco.
-- Classificação indicativa.
-- Upload de banner, thumbnail e thumbnail reduzida.
-- Upload de vídeo e trailer.
-- Controle do estado de processamento da mídia.
-- Publicação automática após vídeo e trailer serem processados com sucesso.
-
-### Segurança
-
-- Autenticação por Bearer Token.
-- Validação de JWT com algoritmo RS256.
-- Autorização por role administrativa `admin-catalog`.
-- Autenticação própria com JWT RS256 e gerenciamento de usuários admin/cliente.
-
-## Visão arquitetural
-
-O sistema é um monólito modular organizado por domínio. Os módulos compartilham o mesmo deploy e banco de dados, mas mantêm contratos e responsabilidades bem definidos.
-
-```text
-HTTP / RabbitMQ
-       │
-       ▼
-Controllers, DTOs, Presenters e Consumers
-       │
-       ▼
-Casos de uso — Application
-       │
-       ▼
-Entidades, agregados e objetos de valor — Domain
-       │
-       ▼
-Interfaces de Repository, Storage e Message Broker
-       │
-       ▼
-Sequelize, MySQL, Cloudinary e RabbitMQ — Infrastructure
-```
-
-O código está dividido principalmente em:
-
-- `src/core`: domínio, casos de uso, contratos e adaptadores de infraestrutura.
-- `src/nest-modules`: controllers, DTOs, presenters, providers e composição das dependências.
-- `test`: testes end-to-end da API.
-- `envs`: arquivos de configuração por ambiente.
-
-Embora algumas implementações de infraestrutura estejam dentro de `core`, as dependências seguem a ideia central da Clean Architecture: as regras de negócio não conhecem controllers, banco de dados ou serviços externos.
-
-## Conceitos de DDD aplicados
-
-### Linguagem ubíqua
-
-O código utiliza termos do negócio de catálogo, como `Category`, `Genre`, `CastMember`, `Video`, `Trailer`, `Rating` e `Thumbnail`. Esses nomes aparecem no domínio, nos casos de uso e nas entradas e saídas da aplicação.
-
-### Entidades
-
-Entidades possuem identidade própria e são comparadas por seus identificadores. As principais entidades são:
-
-- `Category`, identificada por `CategoryId`.
-- `Genre`, identificado por `GenreId`.
-- `CastMember`, identificado por `CastMemberId`.
-- `Video`, identificado por `VideoId`.
-
-A abstração comum está em `src/core/shared/domain/entity.ts`.
-
-### Objetos de valor
-
-Objetos de valor representam conceitos definidos pelos seus valores, sem identidade própria. Alguns exemplos são:
-
-- `Uuid`: criação e validação de identificadores.
-- `Rating`: classificação indicativa.
-- `Banner`, `Thumbnail` e `ThumbnailHalf`: imagens do vídeo.
-- `VideoMedia` e `Trailer`: mídias e seus estados de processamento.
-- `SearchParams` e `SearchResult`: busca, ordenação e paginação.
-
-Além de tornar o código mais expressivo, esses objetos centralizam validações e evitam o uso de strings e números sem significado de negócio.
-
-### Agregados
-
-As entidades principais estendem `AggregateRoot`, que controla eventos de domínio e alterações relevantes do agregado.
-
-`Video` é o agregado mais completo do sistema. Ele concentra comportamentos como:
-
-- Alterar dados do vídeo.
-- Gerenciar IDs de categorias, gêneros e membros do elenco.
-- Substituir imagens e mídias.
-- Controlar o status de publicação.
-- Gerar eventos quando uma mídia é substituída.
-
-As relações são armazenadas por identificadores, evitando acoplamento excessivo entre agregados.
-
-### Modelo de domínio rico
-
-As alterações são realizadas por métodos que expressam intenções do negócio:
-
-```ts
-video.changeRating(rating);
-video.replaceTrailer(trailer);
-video.replaceVideo(videoMedia);
-video.addCategoryId(categoryId);
-```
-
-Controllers e models Sequelize não implementam essas regras. Eles apenas entregam dados ao caso de uso ou representam a estrutura de persistência.
-
-### Notification Pattern
-
-As entidades possuem um objeto de notificação que acumula erros de validação. O caso de uso verifica essa notificação e lança `EntityValidationError` quando necessário.
-
-Esse padrão permite retornar vários problemas de validação em uma única resposta, em vez de interromper a verificação no primeiro erro.
-
-### Repository Pattern
-
-Os casos de uso dependem de interfaces como `ICategoryRepository` e `IVideoRepository`, e não diretamente do Sequelize.
-
-Existem implementações:
-
-- Em memória, adequadas para testes unitários.
-- Com Sequelize, usadas na aplicação e nos testes de integração.
-
-Essa estrutura aplica inversão de dependência e permite substituir o mecanismo de persistência sem reescrever as regras de negócio.
-
-### Mappers
-
-Agregados de domínio e models Sequelize são objetos diferentes. Classes como `CategoryModelMapper` e `VideoModelMapper` convertem dados entre esses dois formatos.
-
-Essa separação evita que decorators, associações e comportamentos do ORM contaminem o domínio.
-
-### Unit of Work
-
-`UnitOfWorkSequelize` coordena transações envolvendo a entidade principal e suas relações.
-
-Ele controla:
-
-- Início da transação.
-- Commit e rollback.
-- A transação utilizada pelos repositórios.
-- Agregados modificados durante a operação.
-
-Operações complexas de gênero e vídeo são executadas de forma atômica, preservando a consistência em caso de falha.
-
-### Eventos de domínio e integração
-
-Eventos de domínio representam fatos relevantes ocorridos no agregado:
-
-- `VideoCreatedEvent`.
-- `VideoAudioMediaReplaced`.
-
-Quando necessário, um evento de domínio gera um evento de integração. Depois da confirmação da transação, handlers publicam esse evento no RabbitMQ.
-
-O projeto utiliza eventos para integração, mas não utiliza Event Sourcing: o banco relacional continua sendo a fonte principal dos dados.
-
-## Fluxo de processamento de mídia
-
-O processamento de vídeo e trailer é assíncrono:
-
-1. A API recebe o arquivo usando Multer.
-2. O domínio valida tamanho, MIME type e nome.
-3. O arquivo original é armazenado no Cloudinary.
-4. O agregado `Video` substitui a mídia e registra um evento.
-5. O repositório persiste a alteração em uma transação.
-6. Após o commit, um evento de integração é publicado no RabbitMQ.
-7. Um serviço externo pode consumir o evento e converter a mídia.
-8. O resultado da conversão retorna por outra fila.
-9. O `VideoConsumer` atualiza a mídia para `completed` ou `failed`.
-10. O vídeo é publicado quando vídeo e trailer estão concluídos.
-
-O RabbitMQ também possui configuração de Dead Letter Exchange e Dead Letter Queue para mensagens que não puderam ser processadas.
-
-Os consumers podem ser executados em um processo separado da API, permitindo escalabilidade independente.
-
-## Camada HTTP
-
-O NestJS é utilizado como mecanismo de entrega e composição da aplicação.
-
-Os controllers:
-
-- Recebem os dados HTTP.
-- Aplicam DTOs e validações de transporte.
-- Executam os casos de uso.
-- Convertem resultados com presenters.
-- Definem códigos de status e upload de arquivos.
-
-A aplicação possui configurações globais para:
-
-- Transformação e validação com `ValidationPipe`.
-- Respostas no formato `{ data: ... }`.
-- Serialização com `class-transformer`.
-- Conversão de erros de domínio em respostas HTTP.
-
-Os principais endpoints são:
-
-| Método   | Rota               | Responsabilidade                    |
-| -------- | ------------------ | ----------------------------------- |
-| `GET`    | `/auth`            | Validar o token                     |
-| `POST`   | `/categories`      | Criar categoria                     |
-| `GET`    | `/categories`      | Pesquisar categorias                |
-| `GET`    | `/categories/:id`  | Consultar categoria                 |
-| `PATCH`  | `/categories/:id`  | Atualizar categoria                 |
-| `DELETE` | `/categories/:id`  | Excluir categoria                   |
-| `POST`   | `/genres`          | Criar gênero                        |
-| `GET`    | `/genres`          | Pesquisar gêneros                   |
-| `GET`    | `/genres/:id`      | Consultar gênero                    |
-| `PATCH`  | `/genres/:id`      | Atualizar gênero                    |
-| `DELETE` | `/genres/:id`      | Excluir gênero                      |
-| `POST`   | `/cast-member`     | Criar membro do elenco              |
-| `GET`    | `/cast-member`     | Pesquisar membros                   |
-| `GET`    | `/cast-member/:id` | Consultar membro                    |
-| `PATCH`  | `/cast-member/:id` | Atualizar membro                    |
-| `DELETE` | `/cast-member/:id` | Excluir membro                      |
-| `POST`   | `/videos`          | Criar vídeo                         |
-| `GET`    | `/videos/:id`      | Consultar vídeo                     |
-| `PATCH`  | `/videos/:id`      | Atualizar dados ou enviar uma mídia |
-
-As rotas administrativas exigem:
-
-```http
-Authorization: Bearer <token>
-```
-
-O token deve conter a role `admin-catalog` em `realm_access.roles`.
-
-## Persistência
-
-O projeto utiliza MySQL no ambiente principal e SQLite nos testes.
-
-Os models Sequelize representam:
-
-- `categories`
-- `genres`
-- `cast_members`
-- `videos`
-- `image_medias`
-- `audio_video_medias`
-- `genre_category`
-- `category_video`
-- `genre_video`
-- `cast_member_video`
-
-As migrations são gerenciadas pelo Umzug e ficam próximas aos respectivos módulos de persistência.
+# CodeFlix — API de catálogo e contas
+
+Backend NestJS responsável pelas regras de negócio e pela persistência do
+CodeFlix. Atende o [painel administrativo React](../admin-codeflix-react/README.md)
+e o [portal do cliente Next.js](../user-portal-codeflix-next/README.md).
+O ponto de entrada HTTP é `src/main.ts`; a porta padrão é 3000.
+
+## Responsabilidades e regras principais
+
+- Administrar categorias, gêneros, atores, diretores, vídeos e relacionamentos.
+- Validar dados, classificações, referências e arquivos de mídia.
+- Armazenar imagens, vídeos e trailers no Cloudinary e persistir suas URLs.
+- Autenticar usuários com JWT e autorizar operações por perfil `admin` ou `cliente`.
+- Gerenciar usuários, unicidade de email e proteção do último administrador.
+- Permitir cadastro público de clientes e edição da própria conta.
+- Entregar ao portal somente vídeos publicados e categorias ativas.
+- Persistir favoritos separados por usuário, com paginação e operações idempotentes.
+- Gerenciar migrations e disponibilizar um seed manual de demonstração.
+
+Somente administradores usam os endpoints administrativos. Um cliente não pode
+escolher outro perfil no cadastro público nem informar outro usuário para editar
+uma conta ou uma lista de favoritos. A exclusão da própria conta pelo CRUD
+administrativo e a remoção/reclassificação do último administrador são bloqueadas.
 
 ## Tecnologias
 
-| Tecnologia                | Utilização                                               |
-| ------------------------- | -------------------------------------------------------- |
-| TypeScript                | Linguagem principal e tipagem                            |
-| Node.js                   | Ambiente de execução                                     |
-| NestJS                    | API, módulos, injeção de dependência, guards e consumers |
-| Sequelize                 | ORM e acesso ao banco                                    |
-| Sequelize-Typescript      | Models baseados em decorators                            |
-| MySQL                     | Banco relacional principal                               |
-| SQLite                    | Banco isolado para testes                                |
-| Umzug                     | Execução e histórico de migrations                       |
-| RabbitMQ                  | Mensageria e processamento assíncrono                    |
-| EventEmitter2             | Mediação de eventos dentro da aplicação                  |
-| Cloudinary                | Armazenamento de imagens e vídeos                        |
-| JWT RS256                 | Autenticação própria da API                              |
-| JWT com RS256             | Autenticação e autorização                               |
-| class-validator           | Validação de entradas e regras                           |
-| class-transformer         | Transformação e serialização                             |
-| Joi                       | Validação das variáveis de ambiente                      |
-| Multer                    | Upload multipart                                         |
-| Jest                      | Testes unitários e de integração                         |
-| Supertest                 | Testes end-to-end da API                                 |
-| Chance                    | Geração de dados com Fake Builders                       |
-| Docker Compose            | Ambiente local e de CI                                   |
-| GitHub Actions            | Pipeline de CI/CD                                        |
-| GitHub Container Registry | Publicação da imagem de produção                         |
+| Tecnologia | Responsabilidade |
+| --- | --- |
+| Node.js e TypeScript | Execução e linguagem da aplicação |
+| NestJS 11 | Módulos, HTTP, composição de dependências, guards, pipes e filtros |
+| Sequelize 6 e sequelize-typescript | Models, relacionamentos e persistência |
+| MySQL 8 | Banco da aplicação no ambiente de desenvolvimento integrado |
+| SQLite | Banco utilizado nos testes isolados |
+| Umzug | Migrations e histórico das alterações do schema |
+| JWT RS256 e scrypt | Tokens assinados e hash de senhas com salt |
+| class-validator e class-transformer | Validação, transformação e serialização |
+| Joi e ConfigModule | Leitura e validação de configuração por ambiente |
+| Multer e Cloudinary | Recebimento e armazenamento dos arquivos de mídia |
+| EventEmitter2 | Mediação de eventos de domínio |
+| RabbitMQ | Adaptadores e infraestrutura de mensageria disponíveis no projeto |
+| Jest, Supertest e SWC/ts-jest | Testes unitários, de integração e end-to-end |
+| Docker Compose e GitHub Actions | Ambiente integrado e pipeline de testes/build |
 
-## Estrutura de diretórios
+As versões completas estão em `package.json` e são fixadas pelo lockfile.
+O upload atual não depende de um conversor externo de vídeos.
+
+## Arquitetura
+
+A API é um monólito modular inspirado em DDD e Clean Architecture. Os módulos
+compartilham o banco e a aplicação Nest, mantendo separados domínio, aplicação,
+adaptadores de infraestrutura e apresentação HTTP.
+
+```mermaid
+flowchart TD
+  HTTP["Controllers + DTOs + Guards"] --> UseCases["Casos de uso e serviços de aplicação"]
+  UseCases --> Domain["Entidades, agregados e objetos de valor"]
+  UseCases --> Ports["Contratos de Repository, Storage e Unit of Work"]
+  Adapters["Sequelize, Cloudinary e adaptadores de mensageria"] -.->|implementam| Ports
+  Composition["Módulos e providers NestJS"] -->|conectam| UseCases
+  Composition -->|injetam| Adapters
+```
+
+### Organização do código
 
 ```text
 src/
 ├── core/
-│   ├── category/
-│   │   ├── application/
-│   │   ├── domain/
-│   │   └── infra/
-│   ├── genre/
-│   ├── cast-member/
-│   ├── video/
-│   └── shared/
-│       ├── application/
-│       ├── domain/
-│       └── infra/
+│   ├── category/           # Categorias: domínio, casos de uso e persistência
+│   ├── genre/              # Gêneros e associação com categorias
+│   ├── cast-member/        # Atores e diretores
+│   ├── video/              # Vídeos, mídias, publicação e relacionamentos
+│   ├── user/               # Contas, hash de senha e repositório de usuários
+│   └── shared/             # Contratos, erros, eventos, validações e adaptadores
 ├── nest-modules/
-│   ├── auth-module/
-│   ├── categories-module/
-│   ├── cast-members-module/
-│   ├── genre-module/
-│   ├── video-module/
-│   ├── database-module/
-│   ├── event-module/
-│   ├── rabbitmq-module/
-│   ├── shared-module/
-│   └── usecase-module/
-├── cmd/
-│   └── rabbitmq.ts
-├── main.ts
-└── migrate.ts
-test/
-└── testes end-to-end
+│   ├── auth-module/        # Login, identidade, JWT e guards
+│   ├── users-module/       # CRUD administrativo de contas
+│   ├── catalog-module/     # Consultas do catálogo publicável
+│   ├── favorites-module/   # Favoritos da conta autenticada
+│   ├── database-module/    # Conexão Sequelize e contexto de migrations
+│   ├── event-module/       # Configuração do mediador de eventos
+│   ├── usecase-module/     # Composição de transações e casos de uso
+│   └── ...                # Controllers, DTOs e providers de cada domínio
+├── cmd/                    # Primeiro admin, seed e entrypoint de mensageria
+├── seeds/                  # Importação do catálogo de demonstração
+├── app.module.ts           # Módulos registrados na aplicação HTTP
+├── main.ts                 # Bootstrap, CORS e configuração HTTP global
+└── migrate.ts              # CLI do Umzug
+test/                       # Testes end-to-end
 ```
 
-## Configuração do ambiente
+- **Domínio:** entidades, agregados, objetos de valor e validações representam as
+  regras do catálogo. Identificadores, classificação e mídias possuem tipos próprios.
+- **Aplicação:** casos de uso coordenam operações e dependem de contratos de
+  repositório e armazenamento, sem depender dos controllers.
+- **Infraestrutura:** models Sequelize, mappers e repositórios traduzem os
+  agregados para persistência. Implementações em memória apoiam os testes.
+- **Apresentação e composição:** controllers recebem HTTP; DTOs/pipes validam o
+  transporte; presenters e filtros padronizam respostas. Providers conectam as
+  implementações concretas aos contratos usados pelos casos de uso.
+- **Transações:** Unit of Work coordena operações de catálogo e relacionamentos.
+  O mediador de eventos participa dos fluxos que usam `ApplicationService`.
 
-### Pré-requisitos
+O banco relacional é a fonte dos dados; o projeto não usa Event Sourcing.
 
-- Node.js 22 ou superior.
-- npm.
-- Docker e Docker Compose para o ambiente containerizado.
+### Fluxo atual de mídia
 
-Crie o arquivo `envs/.env`. As principais variáveis utilizadas são:
+1. O painel salva os metadados e envia o arquivo por `PATCH /videos/:id` multipart.
+2. A API valida o arquivo e o identificador do vídeo.
+3. O adaptador `IStorage` envia a mídia ao Cloudinary.
+4. A URL remota é registrada no agregado e persistida pelo repositório.
+5. Vídeo e trailer são marcados como concluídos no upload direto. A publicação
+   automática é persistida quando ambos estão concluídos.
 
-```dotenv
-PORT=3000
+Existem contratos, configuração de filas e código de processamento assíncrono,
+mas `AppModule` e `VideosModule` não registram atualmente o módulo RabbitMQ nem o
+`VideoConsumer`. Portanto, subir o broker ou executar `rabbitmq:consumers:dev`
+não ativa, por si só, um pipeline externo de conversão. O Compose disponibiliza
+o RabbitMQ como infraestrutura; ele não fornece um serviço conversor.
 
-DB_VENDOR=mysql
-DB_HOST=localhost
-DB_PORT=3307
-DB_USERNAME=root
-DB_PASSWORD=root
-DB_DATABASE=codeflix
-DB_LOGGING=false
-DB_AUTO_LOAD_MODELS=true
+## Contrato HTTP
 
-JWT_PRIVATE_KEY="chave-privada-rsa"
-JWT_PUBLIC_KEY="chave-publica-rsa"
-JWT_ACCESS_TTL_SECONDS=3600
+As chamadas protegidas recebem `Authorization: Bearer <token>`. As respostas
+simples usam `{ "data": ... }`; as coleções usam `{ "data": [...], "meta": ... }`,
+com `current_page`, `per_page`, `last_page` e `total`.
 
-RABBITMQ_URI=amqp://admin:admin@localhost:5672
-RABBITMQ_REGISTER_HANDLER=false
+| Método e rota | Acesso e responsabilidade |
+| --- | --- |
+| `POST /auth/register` | Público; cria exclusivamente uma conta `cliente` |
+| `POST /auth/login` | Público; devolve token, validade e identidade |
+| `GET /auth/me` | Usuário autenticado; consulta sua identidade atual |
+| `PATCH /auth/me` | Cliente; altera os próprios dados e devolve a sessão atualizada |
+| `GET /auth` | Usuário autenticado; valida o token |
+| `/users` e `/users/:id` | Admin; criar, listar, consultar, editar e excluir contas |
+| `/categories` e `/categories/:id` | Admin; CRUD de categorias |
+| `/genres` e `/genres/:id` | Admin; CRUD de gêneros |
+| `/cast-member` e `/cast-member/:id` | Admin; CRUD de membros do elenco |
+| `/videos` e `/videos/:id` | Admin; CRUD e upload de mídias |
+| `GET /catalog/categories` | Autenticado; lista categorias ativas |
+| `GET /catalog/videos` e `/catalog/videos/:id` | Autenticado; lista/detalha vídeos publicados |
+| `GET /me/favorites` | Cliente; lista paginada dos próprios favoritos |
+| `GET /me/favorites/ids` | Cliente; IDs paginados para sincronizar os controles |
+| `PUT /me/favorites/:videoId` | Cliente; adiciona filme publicado, retornando 204 |
+| `DELETE /me/favorites/:videoId` | Cliente; remove favorito, retornando 204 |
 
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-CLOUDNARY_UPLOAD_PATH=uploads
+Os CRUDs administrativos usam `POST` e `GET` na coleção e `GET`, `PATCH` e
+`DELETE` no recurso identificado. As listagens seguem os filtros e ordenações
+permitidos pelos seus DTOs. Por exemplo:
+
+```http
+GET /catalog/videos?page=1&per_page=15&sort=created_at&sort_dir=desc&filter[title]=Matrix
+Authorization: Bearer <token>
 ```
 
-Ao executar a aplicação dentro do Docker Compose, utilize `db` como `DB_HOST`, a porta interna `3306` e `rabbitmq` como host do broker.
+O catálogo aceita também `filter[categories_id][]=UUID`; categorias inativas ou
+inexistentes não disponibilizam filmes por esse filtro. Publicação é filtrada
+antes de contar e paginar. Favoritos pertencem à identidade do token, aceitam
+adição/remoção repetida sem duplicação e ocultam vídeos não publicados.
 
-As chaves JWT são um par RSA próprio da aplicação. A autenticação usa
-`POST /auth/login` com `{ "email": "...", "password": "..." }`; a resposta é
-`{ "data": { "access_token": "...", "token_type": "Bearer", "expires_in": 3600, "user": { ... } } }`.
-Envie `Authorization: Bearer <access_token>` nas chamadas protegidas.
-`GET /auth/me` retorna a identidade atual e `GET /auth` valida o token.
+### Sessões e edição de conta
 
-Após `npm run migrate:ts -- up`, configure `ADMIN_NAME`, `ADMIN_EMAIL` e
-`ADMIN_PASSWORD` e execute `npm run create:admin` para criar o primeiro admin.
-O comando é idempotente e não altera contas existentes. O cadastro público de
-clientes usa `POST /auth/register` com `{ "name": "...", "email": "...", "password": "..." }`.
-Retorna HTTP 201 com `{ "data": { "user_id": "...", "name": "...", "email": "...", "role": "cliente", "created_at": "...", "updated_at": "..." } }`.
-Esse endpoint fixa o perfil em `cliente`, rejeita `role` e campos extras e não
-retorna senha ou token. Após cadastrar, autentique em `POST /auth/login`.
-O gerenciamento de usuários continua restrito a admins por `POST /users`.
-Também existem `GET /users`,
-`GET /users/:id`, `PATCH /users/:id` e `DELETE /users/:id`.
-A listagem aceita `filter`, `page`, `per_page` (até 100), `sort` e `sort_dir`,
-retornando `data` e `meta`. Os perfis são `admin` e `cliente`.
-
-JWTs expiram em uma hora por padrão, sem refresh token. Troca de senha invalida
-os tokens anteriores; exclusão e perfil são conferidos a cada requisição.
-Senhas têm entre 8 e 128 caracteres e são armazenadas com scrypt e salt individual.
-Senha e hash nunca são retornados. Na edição, omitir `password` mantém a senha;
-`password` vazio é inválido. E-mail duplicado e proteção do último admin retornam
-409; validações retornam 422. Não há importação do Keycloak.
-Veja [a configuração Docker e geração de chaves](../README.docker.md).
-
-### Catálogo do portal
-
-As consultas do portal exigem Bearer válido (cliente ou admin) e não liberam os
-endpoints administrativos. Respostas de coleção seguem `{ data, meta }`.
-
-- `GET /catalog/categories?page=1&per_page=100&sort=name&sort_dir=asc`:
-  categorias ativas, com filtro opcional `filter=nome`.
-- `GET /catalog/videos?page=1&per_page=15&sort=created_at&sort_dir=desc`:
-  apenas vídeos publicados. Aceita `filter[title]` e `filter[categories_id][]=UUID`,
-  inclusive combinados. O filtro de publicação é aplicado antes da contagem e
-  paginação e não pode ser alterado pela requisição.
-- `GET /catalog/videos/:id`: detalhe de um vídeo publicado; rascunhos e IDs
-  inexistentes retornam 404.
-
-`per_page` aceita de 1 a 100. Filtros de categorias inativas ou inexistentes
-retornam uma coleção vazia. As URLs de mídias e os relacionamentos seguem
-o contrato `VideoOutput` usado pelo sistema.
-
-A publicação automática é persistida quando vídeo e trailer estão concluídos.
-A migration `2026.12.07T00.00.00.repair-video-publication` corrige uploads antigos
-nessa condição e guarda os IDs afetados em `video_publication_repairs`, permitindo
-reverter somente os registros corrigidos.
-
-### Favoritos do cliente
-
-Os favoritos usam a identidade do Bearer e são restritos ao perfil `cliente`.
-O cliente não informa `user_id`; cada consulta e remoção considera a conta
-autenticada. Os IDs v4 e v5 do catálogo são aceitos.
-
-- `GET /me/favorites?page=1&per_page=15`: coleção de filmes salvos com `{ data, meta }`.
-  Aceita `filter` por título, `sort=created_at|title` e `sort_dir=asc|desc`.
-  Por padrão, ordena pelos favoritos mais recentes. `per_page` aceita de 1 a 100.
-- `GET /me/favorites/ids?page=1&per_page=100`: IDs dos filmes salvos com a mesma
-  paginação, para sincronizar os controles do portal.
-- `PUT /me/favorites/:videoId`: adiciona um filme publicado. Não exige corpo e
-  retorna 204; repetir a operação mantém um único favorito e sua data original.
-- `DELETE /me/favorites/:videoId`: remove o filme da lista da conta autenticada.
-  Retorna 204, inclusive se ele já tiver sido removido.
-
-Filmes não publicados são ocultados antes da contagem e paginação. Filmes
-inexistentes ou indisponíveis não podem ser adicionados (404). Excluir o usuário
-ou o filme remove os favoritos relacionados por chave estrangeira.
-A migration de favoritos é aplicada pelo procedimento normal de migrations.
-Limpar o catálogo com `seed --reset` também remove os favoritos.
-
-### Seed de demonstração
-
-O seed usa os metadados de `user-portal-codeflix-next/db.json`, copiados para
-`src/seeds/data/catalog.json`. São 106 títulos, 20 categorias derivadas dos gêneros,
-20 gêneros e 263 atores, sem duplicar os seis itens de `featured` já presentes em
-`movies`. Títulos, descrições, nomes e anos são preservados; anos como `I (2019)`
-são convertidos para `2019`.
-
-```bash
-# Adicionar os registros com IDs estáveis, sem duplicar ou sobrescrever campos existentes
-docker compose run --rm --no-deps app npm run seed
-
-# Limpar e repopular o catálogo, preservando as contas
-docker compose run --rm --no-deps app npm run seed -- --reset
-
-# Limpar também TODAS as contas de usuários e administradores
-docker compose run --rm --no-deps app npm run seed -- --reset --clear-users
-```
-
-Fora do Docker, use os mesmos argumentos com `npm run seed` na pasta da API.
-Para outra fonte JSON no mesmo formato, defina `CATALOG_SEED_SOURCE` com seu caminho.
-As migrations devem estar aplicadas. O seed é manual e não roda na inicialização.
-Faça um backup antes de `--reset`; pare a API durante a limpeza para impedir
-gravações concorrentes. As tabelas e o histórico de migrations são preservados.
-Validação, limpeza e inserção não apagam o catálogo se a fonte for inválida;
-limpeza e inserção usam uma única transação e rollback em caso de falha.
-
-As mídias antigas do JSON não são importadas. Os registros de demonstração ficam
-publicados para permitir testar a listagem, usando imagem padrão e reprodução
-indisponível no portal. Use `--drafts` para criá-los sem publicação. A duração é
-`0` (não informada). A adaptação técnica das classificações é `g → L`, `pg → 10`,
-`pg-13 → 14`, `r → 16`, `nc-17 → 18`; essa conversão serve aos dados de demonstração.
-Os atores e gêneros são compartilhados entre títulos por nome.
-
-`--clear-users` também remove os administradores. Para voltar ao painel, configure
-manualmente `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` e execute `npm run create:admin`
-(ou `docker compose exec app npm run create:admin` com a API em execução).
-O seed não cria credenciais padrão e é bloqueado quando `NODE_ENV=production`.
-
-## Instalação
-
-```bash
-npm install
-```
-
-## Execução local
-
-Inicie MySQL, RabbitMQ e os demais serviços necessários. Depois execute:
-
-```bash
-npm run start:dev
-```
-
-A API estará disponível em:
-
-```text
-http://localhost:3000
-```
-
-Para iniciar os consumers RabbitMQ em desenvolvimento:
-
-```bash
-npm run rabbitmq:consumers:dev
-```
+- Os perfis são `admin` e `cliente`. A autorização consulta o usuário no banco.
+- O JWT usa RS256, validade padrão de uma hora e não possui refresh automático.
+- Senhas têm de 8 a 128 caracteres e são armazenadas com scrypt; senha, hash e
+  versão de credencial não são expostos nas respostas de usuário.
+- Trocar a senha invalida os tokens anteriores; excluir a conta invalida seu acesso.
+- Em `PATCH /auth/me`, o cliente envia `name` e `email`, com `password` opcional.
+  Alterar apenas o nome não exige senha atual. Alterar email ou senha exige
+  `current_password`; o perfil não pode ser alterado por essa rota.
+- No CRUD administrativo, omitir `password` preserva a senha; enviar senha vazia
+  é inválido. Conflitos, como email duplicado, retornam 409; validações usam 422.
 
 ## Execução com Docker
 
-O arquivo `docker-compose.yaml` inicia a aplicação, MySQL e RabbitMQ:
+O caminho recomendado para executar os três projetos juntos é o
+[guia integrado da raiz](../README.docker.md). Ele inclui preparação do ambiente,
+chaves RSA, serviços, migrations, primeiro admin e seed.
+
+Depois da configuração, execute na raiz do repositório:
 
 ```bash
-docker compose up -d --build
-```
-
-Serviços locais:
-
-- API: `http://localhost:3000`
-- MySQL: `localhost:3307`
-- RabbitMQ: `localhost:5672`
-- RabbitMQ Management: `http://localhost:15672`
-
-Para acompanhar os logs:
-
-```bash
+docker compose up -d --build app
 docker compose logs -f app
 ```
 
-Para encerrar o ambiente:
+A API fica em http://localhost:3000. O Compose da raiz instala as dependências e
+aplica migrations antes de iniciar em modo watch. MySQL usa volume persistente.
+
+O `docker-compose.yaml` dentro desta pasta é uma configuração separada: o MySQL
+usa `tmpfs` e o script de início não aplica migrations automaticamente. Para o
+ambiente integrado e persistente, use o Compose da raiz.
+
+## Execução local, fora do Docker
+
+Pré-requisitos: Node.js 24, npm, OpenSSL e MySQL disponível. Os comandos dos passos
+1 e 2 partem da raiz do repositório; os demais são executados na pasta da API.
+
+1. Suba a infraestrutura local:
+
+   ```bash
+   docker compose up -d --build db rabbitmq
+   ```
+
+2. Instale as dependências e crie a configuração, caso ela ainda não exista:
+
+   ```bash
+   cd admin-codeflix-nest
+   npm ci
+   cp envs/.env.example envs/.env
+   ```
+
+3. Preserve um `.env` existente e configure o par RSA conforme o
+   [guia integrado](../README.docker.md#1-preparar-a-configuração-da-api).
+   Para usar o MySQL publicado pelo Compose, mantenha:
+
+   ```dotenv
+   PORT=3000
+   DB_VENDOR=mysql
+   DB_HOST=localhost
+   DB_PORT=3307
+   DB_USERNAME=root
+   DB_PASSWORD=root
+   DB_DATABASE=codeflix
+   DB_LOGGING=false
+   DB_AUTO_LOAD_MODELS=true
+   ```
+
+   Configure `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY` e `JWT_ACCESS_TTL_SECONDS`.
+   Para uploads, preencha `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`,
+   `CLOUDINARY_API_SECRET` e `CLOUDNARY_UPLOAD_PATH`. Os nomes completos e os
+   valores de exemplo estão em [`envs/.env.example`](envs/.env.example).
+
+   O carregamento considera `envs/.env.<NODE_ENV>` antes de `envs/.env`;
+   variáveis do processo têm precedência. Os arquivos de ambiente são locais.
+
+4. Aplique as migrations:
+
+   ```bash
+   npm run migrate:ts -- up
+   ```
+
+5. Preencha `ADMIN_NAME`, `ADMIN_EMAIL` e `ADMIN_PASSWORD` em `envs/.env` e crie
+   o administrador inicial:
+
+   ```bash
+   npm run create:admin
+   ```
+
+   O comando não sobrescreve contas e não cria novos administradores quando já
+   existe um. Depois do bootstrap, use o painel para gerenciar as contas.
+
+6. Inicie a API:
+
+   ```bash
+   npm run start:dev
+   ```
+
+7. Faça login pelo painel ou por `POST http://localhost:3000/auth/login`, com
+   corpo JSON contendo `email` e `password`. Uma conta cliente também pode ser
+   criada pelo cadastro do portal.
+
+## Migrations e build de produção
+
+As migrations ficam em `src/core/*/infra/db/sequelize/migrations` e são descobertas
+pelo Umzug. Os comandos abaixo são executados na pasta da API:
 
 ```bash
-docker compose down
-```
-
-## Migrations
-
-As migrations são executadas pelo entrypoint `src/migrate.ts` e gerenciadas pelo Umzug.
-
-Para executar a versão compilada:
-
-```bash
+npm run migrate:ts -- pending
+npm run migrate:ts -- up
 npm run build
-node dist/migrate.js up
-```
-
-Para reverter a migration mais recente:
-
-```bash
-node dist/migrate.js down
-```
-
-Consulte os comandos disponíveis:
-
-```bash
-node dist/migrate.js --help
-```
-
-## Testes
-
-Executar testes unitários e de integração:
-
-```bash
-npm test
-```
-
-Executar em modo de observação:
-
-```bash
-npm run test:watch
-```
-
-Executar com cobertura:
-
-```bash
-npm run test:cov
-```
-
-Executar testes end-to-end:
-
-```bash
-npm run test:e2e
-```
-
-A estratégia de testes inclui:
-
-- Testes unitários das entidades e objetos de valor.
-- Testes dos casos de uso.
-- Repositórios em memória.
-- Fake Builders para criação de cenários.
-- Testes de integração dos models e repositórios Sequelize.
-- Testes de controllers e filters.
-- Integração com RabbitMQ.
-- Testes end-to-end com Supertest.
-
-## Qualidade e build
-
-Executar o linter:
-
-```bash
-npm run lint
-```
-
-Formatar o código:
-
-```bash
-npm run format
-```
-
-Gerar o build:
-
-```bash
-npm run build
-```
-
-Executar o build de produção:
-
-```bash
+npm run migrate:js -- up
 npm run start:prod
 ```
 
-## CI/CD
+`migrate:ts` usa os arquivos TypeScript; `migrate:js` usa o resultado compilado em
+`dist/`. Não é necessário aplicar as duas versões na mesma execução: ambas usam
+o histórico do mesmo banco. Use a variante correspondente ao ambiente.
+`npm run migrate:ts -- down` reverte a última migration; revise seus efeitos antes
+de executar em um banco com dados.
 
-O workflow do GitHub Actions:
+`Dockerfile.prod` usa estágios de dependências, build e runtime, com Node.js
+22.17.1. Ele inicia o build compilado; a preparação do banco e das variáveis de
+produção deve ser feita pelo processo de implantação.
 
-1. Cria os serviços de CI com Docker Compose.
-2. Executa testes unitários e de integração.
-3. Executa os testes end-to-end.
-4. Gera a imagem de produção.
-5. Publica a imagem no GitHub Container Registry em pushes autorizados.
+## Seed de demonstração
 
-O `Dockerfile.prod` utiliza múltiplos estágios para separar dependências de desenvolvimento, build e imagem final de produção.
+O seed usa `src/seeds/data/catalog.json`, um snapshot dos metadados do antigo
+`user-portal-codeflix-next/db.json`. Não depende de JSON Server. Executado sem
+opções destrutivas, adiciona registros com IDs estáveis, sem duplicar ou
+sobrescrever os campos existentes.
 
-## Decisões e possíveis evoluções
+Na pasta da API, com migrations aplicadas:
 
-O projeto prioriza clareza arquitetural e aprendizado. Algumas evoluções possíveis são:
+```bash
+npm run seed
+```
 
-- Transactional Outbox para garantir a publicação dos eventos após o commit.
-- Documentação OpenAPI/Swagger.
-- Health checks HTTP para banco, RabbitMQ e storage.
-- Observabilidade com logs estruturados, métricas e tracing.
-- Idempotência nos consumers RabbitMQ.
-- Testcontainers para testes de integração.
-- Separação mais rígida dos Bounded Contexts caso o catálogo cresça.
+No ambiente integrado, a partir da raiz:
 
-## Síntese
+```bash
+docker compose exec app npm run seed
+```
 
-Este projeto demonstra como implementar um backend de catálogo no qual:
+| Opção | Efeito |
+| --- | --- |
+| `--drafts` | Cria os vídeos sem publicação |
+| `--reset` | Limpa e repopula o catálogo, incluindo favoritos; preserva contas |
+| `--reset --clear-users` | Limpa também todas as contas, incluindo administradores |
+| `CATALOG_SEED_SOURCE` | Variável com outro caminho de JSON no mesmo formato |
 
-- O domínio concentra as regras do negócio.
-- Casos de uso orquestram as operações.
-- Repositórios abstraem a persistência.
-- Mappers protegem o domínio do ORM.
-- Transações mantêm os agregados consistentes.
-- Eventos integram processos assíncronos.
-- NestJS atua como camada de entrega e composição.
+As mídias do JSON antigo não são importadas; os registros têm duração `0` e, por
+padrão, são publicados para permitir testar as listagens. No portal, podem usar
+placeholder e ficar sem reprodução até receberem os arquivos de mídia.
 
-O resultado é uma base de estudo sobre DDD aplicada a um problema real, com persistência, autenticação, upload de arquivos, mensageria, testes e automação de entrega.
+Para executar uma limpeza com `--reset`, faça backup e pare a API para evitar
+escritas concorrentes. Com o serviço parado, na raiz do repositório:
+
+```bash
+docker compose stop app
+docker compose run --rm --no-deps app npm run seed -- --reset
+docker compose up -d app
+```
+
+A limpeza e a inserção usam transação. A opção `--clear-users` exige recriar o
+administrador com `create:admin` para voltar ao painel. O seed não roda no startup,
+não cria credenciais padrão e é bloqueado em `NODE_ENV=production`.
+
+## Testes e qualidade
+
+Para testes locais, copie os exemplos para `envs/.env.test` e `envs/.env.e2e`
+caso esses arquivos ainda não existam. São configurações isoladas com SQLite e
+chaves de teste; não use o banco da aplicação para rodar as suítes.
+
+```bash
+cp envs/.env.test.example envs/.env.test
+cp envs/.env.e2e.example envs/.env.e2e
+npm test -- --runInBand
+npm run test:e2e -- --runInBand
+npm run build
+```
+
+Há testes de domínio, casos de uso, repositórios, autenticação, catálogo, favoritos,
+controllers e uploads. Alguns cenários de integração usam RabbitMQ; mantenha o
+broker disponível ao executar esses testes.
+
+```bash
+npm run test:watch
+npm run test:cov
+npx eslint src
+```
+
+`npm run lint` aplica correções automaticamente e `npm run format` reformata os
+arquivos. Para reproduzir o ambiente do CI, execute na pasta da API:
+
+```bash
+docker compose -f docker-compose.ci.yaml up -d --build --wait
+docker compose -f docker-compose.ci.yaml exec -T app npm test -- --runInBand
+docker compose -f docker-compose.ci.yaml exec -T app npm run test:e2e -- --runInBand
+```
+
+A configuração de CI monta os exemplos de ambiente, usa SQLite nos testes e
+fornece um broker separado. O workflow em `.github/workflows/ci-cd.yaml` executa
+as verificações e publica a imagem no GHCR em eventos de push configurados.
